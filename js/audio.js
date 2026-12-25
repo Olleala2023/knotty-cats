@@ -1,0 +1,40 @@
+// Звук: всё синтезируется на лету.
+(function (G) {
+'use strict';
+let ac = null, out, mus, on = true, timer = 0, step = 0, song = null, nextT = 0;
+const SONGS = { garden: [[0, 4, 7, 9], [9, 0, 4, 7], [5, 9, 0, 4], [7, 11, 2, 4]], canyon: [[2, 5, 9, 0], [7, 11, 2, 5], [0, 4, 7, 11], [9, 0, 4, 7]], factory: [[9, 0, 4, 7], [2, 5, 9, 0], [4, 8, 11, 2], [9, 0, 4, 11]], peaks: [[0, 4, 7, 11], [7, 11, 2, 9], [9, 0, 4, 7], [5, 9, 0, 7]], snow: [[9, 0, 4, 11], [5, 9, 0, 4], [0, 4, 7, 11], [4, 7, 11, 2]], moon: [[5, 9, 0, 4], [4, 7, 11, 2], [2, 5, 9, 0], [0, 4, 7, 11]] };
+const BPM = { garden: 104, canyon: 96, factory: 118, peaks: 112, snow: 84, moon: 78 };
+function init() { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = ac.createGain(); out.gain.value = on ? .5 : 0; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .3; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; mus.connect(lp); lp.connect(out); if (!timer) timer = setInterval(tick, 60); }
+function tone(f0, f1, d, type = 'sine', v = .3, at = 0, dst = out) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + .02); }
+function noise(d, f, v = .2, at = 0) { if (!ac) return; const n = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q); q.connect(g); g.connect(out); s.start(ac.currentTime + at); }
+function meow(p = 1, v = .22) { if (!ac) return; const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(420 * p, t); o.frequency.linearRampToValueAtTime(720 * p, t + .13); o.frequency.exponentialRampToValueAtTime(390 * p, t + .46); f.type = 'bandpass'; f.Q.value = 3.2; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(2100, t + .16); f.frequency.linearRampToValueAtTime(800, t + .46); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 2, t + .06); g.gain.exponentialRampToValueAtTime(.001, t + .48); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + .5); }
+const hz = n => 261.63 * 2 ** (n / 12), PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], PITCH = [1.25, .92, .8, 1.08];
+function play(e) {
+  switch (e.type) {
+    case 'jump': tone(300 * PITCH[e.cat], 620 * PITCH[e.cat], .13, 'triangle', .16); break;
+    case 'land': noise(.07, 320, Math.min(.3, e.v / 3500)); break;
+    case 'mantle': noise(.05, 900, .08); break;
+    case 'fish': { const n = PENTA[Math.min(PENTA.length - 1, e.n - 1)]; tone(hz(n + 12), hz(n + 12), .2, 'triangle', .2); tone(hz(n + 19), hz(n + 19), .24, 'sine', .14, .05); if (e.rope) tone(hz(n + 24), hz(n + 24), .3, 'sine', .12, .1); break; }
+    case 'key': [0, 4, 7, 12].forEach((n, i) => tone(hz(n + 12), hz(n + 12), .3, 'triangle', .2, i * .07)); break;
+    case 'door': [0, 7, 12, 16, 19].forEach((n, i) => tone(hz(n), hz(n), .5, 'triangle', .2, i * .08)); break;
+    case 'home': meow(PITCH[e.cat] * 1.1, .15); break;
+    case 'win': [0, 4, 7, 12, 7, 12, 16, 24].forEach((n, i) => tone(hz(n), hz(n), .5, 'triangle', .22, i * .11)); break;
+    case 'spring': tone(150, 760, .28, 'sine', .32); break;
+    case 'death': tone(560, 110, .34, 'square', .09); noise(.16, 700, .18); break;
+    case 'pop': tone(500, 1300, .08, 'sine', .22); break;
+    case 'bubble': tone(300, 700, .16, 'sine', .14); break;
+    case 'crumble': noise(.25, 500, .16); break; case 'crumbled': noise(.3, 260, .34); break; case 'thud': noise(.18, 130, .6); break;
+    case 'moth': noise(.12, 2400, .2); tone(900, 240, .22, 'triangle', .18); break;
+    case 'check': case 'button': [7, 12, 16].forEach((n, i) => tone(hz(n), hz(n), .25, 'triangle', .18, i * .06)); break;
+    case 'switch': tone(660, 880, .08, 'triangle', .13); break; case 'hold': tone(e.on ? 420 : 300, e.on ? 300 : 420, .12, 'triangle', .16); break;
+    case 'meow': meow(PITCH[e.cat], .3); break;
+  }
+}
+function tick() {
+  if (!ac || !song || !on || document.hidden) { nextT = 0; return; } if (!nextT || nextT < ac.currentTime) nextT = ac.currentTime + .06;
+  const d = 30 / BPM[song]; while (nextT < ac.currentTime + .2) { const S = SONGS[song], c = S[Math.floor(step / 16) % 4], b = step % 16, at = nextT - ac.currentTime, r = Math.random();
+    if (b % 8 === 0) tone(hz(c[0] - 24), hz(c[0] - 24), d * 6, 'triangle', .42, at, mus); if (b % 8 === 0) c.forEach(n => tone(hz(n - 12), hz(n - 12), d * 8, 'sine', .09, at, mus));
+    if (b % 2 === 0 ? r < .85 : r < .28) { const n = c[(b * 3 + (step >> 4)) % 4] + (b % 5 === 0 ? 12 : 0); tone(hz(n), hz(n), d * 2.6, 'triangle', .17, at, mus); } step++; nextT += d; }
+}
+G.Sound = { init, play, theme(t) { song = t; }, toggle() { on = !on; if (out) out.gain.value = on ? .5 : 0; return on; }, get on() { return on; } };
+})(window);

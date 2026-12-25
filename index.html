@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Котосвязка</title>
+<meta name="claude:search" content="Котосвязка, a cooperative 2D rope-physics platformer about four cartoon cats tied together with a red cord. Players run, swing, hang and pull each other across six illustrated levels, collecting fish and carrying a key to the cat house. Works solo with bot cats or for up to four people on one keyboard or gamepads.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="menu">
+<canvas id="game" aria-label="Игровое поле"></canvas>
+
+<main id="menu">
+  <header>
+    <h1>Котосвязка</h1>
+    <p>Четыре кота на одной верёвке. Прыгайте, висите, вытягивайте друг друга и несите ключ домой.</p>
+  </header>
+  <section id="panel">
+    <div id="top">
+      <div id="players" role="group" aria-label="Сколько игроков">
+        <button data-n="1" aria-pressed="true">Один игрок</button><button data-n="2" aria-pressed="false">Двое</button><button data-n="3" aria-pressed="false">Трое</button><button data-n="4" aria-pressed="false">Четверо</button>
+      </div>
+      <button class="mute">Звук включён</button>
+    </div>
+    <div id="levels"></div>
+    <p id="keys" class="keys"></p>
+    <p class="note">Свободными котами управляют боты: они идут следом и держат того, кто сорвался. Геймпады подключаются сами.</p>
+  </section>
+</main>
+
+<div id="hud">
+  <div class="chip big"><span id="score">0</span><b id="combo"></b></div>
+  <div class="chip"><svg viewBox="0 0 30 20" width="27" height="18" aria-hidden="true"><path d="M9 10 1 4c2 4 2 8 0 12z" fill="#ffc13d" stroke="#82411e" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 10C14 0 24 1 29 10 24 19 14 20 7 10z" fill="#ffc13d" stroke="#82411e" stroke-width="1.6"/><circle cx="23" cy="8.500" r="1.700" fill="#3a2140"/></svg><span id="fish"></span></div>
+  <div class="chip"><span id="time">0:00</span></div>
+  <div class="chip" id="keychip"><span id="key"></span></div>
+  <span class="sp"></span>
+  <div class="chip" id="whochip"><span id="who"></span></div>
+  <button id="pausebtn" aria-label="Пауза">II</button>
+</div>
+<div id="toast" aria-live="polite"></div>
+<p id="help" class="keys"></p>
+<div id="touch"><div><button data-k="l" aria-label="Влево">◀</button><button data-k="r" aria-label="Вправо">▶</button></div><div class="mid"><button data-k="switchCat">Кот</button><button data-k="toggleHold">Стоять</button><button data-k="meow">Мяу</button></div><div><button data-k="d" aria-label="Вцепиться">▼</button><button data-k="u" aria-label="Прыжок">▲</button></div></div>
+
+<div id="pause" class="modal" role="dialog" aria-label="Пауза"><div class="box"><h2>Пауза</h2><p id="lvl"></p><button id="resume" class="main">Продолжить</button><button id="retry">К последнему флажку</button><button id="again">Начать уровень заново</button><button class="mute">Звук включён</button><button id="quit">Выйти в меню</button></div></div>
+<div id="win" class="modal" role="dialog" aria-label="Уровень пройден"><div class="box"><div id="stars"></div><h2 id="wtitle"></h2><p class="sum"><strong id="total"></strong><span id="rec"></span></p><table><tbody id="rows"></tbody></table><button id="next" class="main"></button><div class="two"><button id="wagain">Ещё раз</button><button id="wmenu">В меню</button></div></div></div>
+
+<script src="js/core.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/art.js"></script>
+<script src="js/view.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
