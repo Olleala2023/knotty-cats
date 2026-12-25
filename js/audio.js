@@ -2,8 +2,8 @@
 (function (G) {
 'use strict';
 let ac = null, out, mus, on = true, timer = 0, step = 0, song = null, nextT = 0;
-const SONGS = { garden: [[0, 4, 7, 9], [9, 0, 4, 7], [5, 9, 0, 4], [7, 11, 2, 4]], canyon: [[2, 5, 9, 0], [7, 11, 2, 5], [0, 4, 7, 11], [9, 0, 4, 7]], factory: [[9, 0, 4, 7], [2, 5, 9, 0], [4, 8, 11, 2], [9, 0, 4, 11]], peaks: [[0, 4, 7, 11], [7, 11, 2, 9], [9, 0, 4, 7], [5, 9, 0, 7]], snow: [[9, 0, 4, 11], [5, 9, 0, 4], [0, 4, 7, 11], [4, 7, 11, 2]], moon: [[5, 9, 0, 4], [4, 7, 11, 2], [2, 5, 9, 0], [0, 4, 7, 11]] };
-const BPM = { garden: 104, canyon: 96, factory: 118, peaks: 112, snow: 84, moon: 78 };
+const SONGS = { garden: [[0, 4, 7, 9], [9, 0, 4, 7], [5, 9, 0, 4], [7, 11, 2, 4]], canyon: [[2, 5, 9, 0], [7, 11, 2, 5], [0, 4, 7, 11], [9, 0, 4, 7]], factory: [[9, 0, 4, 7], [2, 5, 9, 0], [4, 8, 11, 2], [9, 0, 4, 11]], peaks: [[0, 4, 7, 11], [7, 11, 2, 9], [9, 0, 4, 7], [5, 9, 0, 7]], snow: [[9, 0, 4, 11], [5, 9, 0, 4], [0, 4, 7, 11], [4, 7, 11, 2]], moon: [[5, 9, 0, 4], [4, 7, 11, 2], [2, 5, 9, 0], [0, 4, 7, 11]], dawn: [[0, 4, 7, 11], [5, 9, 0, 4], [9, 0, 4, 7], [7, 11, 2, 5]], desert: [[2, 5, 9, 0], [10, 2, 5, 9], [7, 10, 2, 5], [9, 1, 4, 7]], works: [[4, 7, 11, 2], [0, 4, 7, 11], [9, 0, 4, 7], [11, 2, 6, 9]], dream: [[5, 9, 0, 4], [7, 11, 2, 4], [4, 7, 11, 2], [9, 0, 4, 7]], cave: [[2, 5, 9, 4], [0, 4, 7, 2], [10, 2, 5, 9], [9, 0, 4, 7]], clock: [[9, 0, 4, 7], [5, 9, 0, 4], [2, 5, 9, 0], [4, 8, 11, 2]] };
+const BPM = { garden: 104, canyon: 96, factory: 118, peaks: 112, snow: 84, moon: 78, dawn: 100, desert: 92, works: 114, dream: 88, cave: 74, clock: 108 };
 function init() { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = ac.createGain(); out.gain.value = on ? .5 : 0; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .3; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; mus.connect(lp); lp.connect(out); if (!timer) timer = setInterval(tick, 60); }
 function tone(f0, f1, d, type = 'sine', v = .3, at = 0, dst = out) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + .02); }
 function noise(d, f, v = .2, at = 0) { if (!ac) return; const n = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q); q.connect(g); g.connect(out); s.start(ac.currentTime + at); }
@@ -27,6 +27,10 @@ function play(e) {
     case 'moth': noise(.12, 2400, .2); tone(900, 240, .22, 'triangle', .18); break;
     case 'check': case 'button': [7, 12, 16].forEach((n, i) => tone(hz(n), hz(n), .25, 'triangle', .18, i * .06)); break;
     case 'switch': tone(660, 880, .08, 'triangle', .13); break; case 'hold': tone(e.on ? 420 : 300, e.on ? 300 : 420, .12, 'triangle', .16); break;
+    case 'bell': { const n = [0, 4, 7, 12][e.c]; tone(hz(n + 12), hz(n + 12), .9, 'sine', .3); tone(hz(n + 12) * 2.76, hz(n + 12) * 2.76, .35, 'sine', .08); break; }
+    case 'toggle': tone(e.c ? 520 : 780, e.c ? 780 : 520, .22, 'triangle', .26); tone(1560, 1560, .5, 'sine', .1, .05); break;
+    case 'wrong': tone(220, 150, .3, 'triangle', .24, .12); break; case 'tune': [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(n + 12), hz(n + 12), .5, 'sine', .2, .15 + i * .08)); break;
+    case 'wheel': noise(.12, 700, .16); break; case 'beam': tone(e.on ? 200 : 700, e.on ? 700 : 120, .25, 'sawtooth', .07); break;
     case 'meow': meow(PITCH[e.cat], .3); break;
   }
 }

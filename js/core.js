@@ -19,7 +19,7 @@ class LevelBuilder {
   constructor(w, h) {
     this.W = w; this.H = h; this.t = new Uint8Array(w * h);
     Object.assign(this, { fish: [], movers: [], saws: [], crates: [], gates: [], buttons: [], springs: [], crumbles: [],
-      winds: [], moths: [], signs: [], checks: [], key: null, door: null, start: { x: 2, y: 5 } });
+      winds: [], moths: [], signs: [], checks: [], scales: [], wheels: [], blocks: [], bells: [], tunes: [], notes: [], beams: [], hints: [], key: null, door: null, start: { x: 2, y: 5 } });
   }
   set(x, y, v) { if (x >= 0 && y >= 0 && x < this.W && y < this.H) this.t[y * this.W + x] = v; return this; }
   box(x, y, w, h, v = SOLID) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, v); return this; }
@@ -34,6 +34,7 @@ class LevelBuilder {
     return this;
   }
   add(kind, o) { this[kind].push(o); return this; }
+  hint(x0, x1, text) { this.hints.push({ x0, x1, text }); return this; }
   sign(x, y, text) { this.signs.push({ x, y, text }); return this; }
 }
 
@@ -49,14 +50,14 @@ class World {
     const c = v => v * T;
     this.fish = b.fish.map((f, i) => ({ x: c(f.x + .5), y: c(f.y + .5), got: false, i }));
     this.movers = b.movers.map(m => ({ kind: 'mover', ax: c(m.x), ay: c(m.y), bx: c(m.x2 ?? m.x), by: c(m.y2 ?? m.y), w: c(m.w), h: 20,
-      x: c(m.x), y: c(m.y), T: m.T || 5, ph: m.ph || 0, dx: 0, dy: 0, vx: 0, vy: 0 }));
+      x: c(m.x), y: c(m.y), T: m.T || 5, ph: m.ph || 0, ch: m.ch, auto: m.auto, k: 0, dx: 0, dy: 0, vx: 0, vy: 0 }));
     this.saws = b.saws.map(s => ({ ax: c(s.x + .5), ay: c(s.y + .5), bx: c((s.x2 ?? s.x) + .5), by: c((s.y2 ?? s.y) + .5), r: (s.r || .75) * T, T: s.T || 3, ph: s.ph || 0, x: c(s.x), y: c(s.y) }));
-    this.crates = b.crates.map(k => { const w = c(k.w || 1.5), h = c(k.h || k.w || 1.5); return { kind: 'crate', x0: c(k.x), y0: c(k.y + 1) - h, x: c(k.x), y: c(k.y + 1) - h, w, h, need: k.need || 2, vy: 0, vx: 0, dx: 0, dy: 0, push: 0, dead: 0 }; });
-    this.gates = b.gates.map(k => ({ kind: 'gate', x: c(k.x), y0: c(k.y), y: c(k.y), w: c(k.w || 1), h: c(k.h), open: 0, want: false, dx: 0, dy: 0, vx: 0, vy: 0 }));
-    this.buttons = b.buttons.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w || 1), need: k.need || 1, gate: k.gate, latch: k.latch !== false, on: false, count: 0, press: 0 }));
+    this.crates = b.crates.map(k => { const w = c(k.w || 1.5), h = c(k.h || k.w || 1.5); return { kind: 'crate', x0: c(k.x), y0: c(k.y + 1) - h, x: c(k.x), y: c(k.y + 1) - h, w, h, need: k.need || 2, wt: k.wt || 2, on: null, vy: 0, vx: 0, dx: 0, dy: 0, push: 0, dead: 0 }; });
+    this.gates = b.gates.map(k => ({ kind: 'gate', x: c(k.x), y0: c(k.y), y: c(k.y), w: c(k.w || 1), h: c(k.h), ch: k.ch, keep: k.keep, T: k.T, Tc: k.Tc, open: 0, want: false, dx: 0, dy: 0, vx: 0, vy: 0 }));
+    this.buttons = b.buttons.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w || 1), need: k.need || 1, gate: k.gate, ch: k.ch, who: k.who, crate: !!k.crate, time: k.time || 0, left: 0, latch: k.latch !== false && !k.time, on: false, count: 0, press: 0 }));
     this.springs = b.springs.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w || 2), v: k.v || 1150, a: 0 }));
     this.crumbles = b.crumbles.map(k => ({ kind: 'crumble', x: c(k.x), y: c(k.y), w: c(k.w || 2), h: 22, t: 0, st: 0, dx: 0, dy: 0, vx: 0, vy: 0 }));
-    this.winds = b.winds.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w), h: c(k.h), v: k.v || 380 }));
+    this.winds = b.winds.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w), h: c(k.h), v: k.v || 380, ch: k.ch, on: !k.ch }));
     this.moths = b.moths.map(k => ({ cx: c(k.x + .5), cy: c(k.y + .5), ax: c(k.ax ?? 1.5), ay: c(k.ay ?? .5), T: k.T || 4, ph: k.ph || 0, x: c(k.x), y: c(k.y), dead: false }));
     this.checks = b.checks.map(k => ({ x: c(k.x + .5), y: c(k.y), on: false }));
     this.key = b.key ? { x: c(b.key.x + .5), y: c(b.key.y + .5), x0: c(b.key.x + .5), y0: c(b.key.y + .5), by: null, used: false } : null;
@@ -75,6 +76,7 @@ class World {
       const mine = [0, 1, 2, 3].filter(i => own[i] === p);
       this.players.push({ id: p, cats: mine, active: mine[mine.length - 1], hold: false, trail: [], meow: 0 });
     }
+    this.initMech(b);
     this.placeAll();
   }
 
@@ -94,12 +96,13 @@ class World {
     for (const p of this.players) { p.trail = []; p.hold = false; }
     this.ropes.forEach(r => this.resetRope(r));
     for (const k of this.crates) { k.x = k.x0; k.y = k.y0; k.vy = 0; k.dead = 0; }
+    this.resetMech();
   }
   toCheckpoint() { this.placeAll(); this.emit('respawn', {}); }
   resetRope(r) { const a = this.cats[r.a], b = this.cats[r.b]; r.pts = []; r.ax = a.x; r.ay = a.y; r.bx = b.x; r.by = b.y; r.len = P.ROPE; r.taut = false; r.reset = true; }
 
   // ---------- движение с коллизиями ----------
-  boxes() { const o = []; for (const g of this.gates) if (g.open < .6) o.push(g); for (const k of this.crates) if (!k.dead) o.push(k); return o; }
+  boxes() { const o = []; for (const g of this.gates) if (g.open < .6) o.push(g); for (const k of this.crates) if (!k.dead) o.push(k); for (const k of this.blocks) if (k.on) o.push(k); return o; }
   oneways() { const o = this.movers.slice(); for (const k of this.crumbles) if (k.st < 2) o.push(k); return o; }
 
   moveX(c, dx, self) {
@@ -234,7 +237,7 @@ class World {
     if (c.vy >= 0) c.cut = false;
     // ветер
     c.windy = false;
-    for (const w of this.winds) if (c.x > w.x && c.x < w.x + w.w && c.y > w.y && c.y < w.y + w.h) c.windy = w;
+    for (const w of this.winds) if (w.on && c.x > w.x && c.x < w.x + w.w && c.y > w.y && c.y < w.y + w.h) c.windy = w;
     if (c.windy && !(c.grip)) { c.vy += (-c.windy.v - c.vy) * 5 * dt; if (c.ground && c.vy < -30) c.ground = null; }
     else c.vy = Math.min(c.vy + this.g * dt, 1250);
   }
@@ -255,7 +258,7 @@ class World {
       if (p.meow > 0) p.meow -= dt;
       let a = cats[p.active];
       if (a.state === 'home') { const n = p.cats.find(i => cats[i].state !== 'home'); if (n !== undefined) { p.active = n; a = cats[n]; } }
-      a.bot = false; a.stay = false;
+      a.bot = false; a.stay = a.sit = false;
       const inp = inputs[p.id] || {};
       const bots = p.cats.filter(i => i !== p.active).sort((x, y) => Math.abs(x - p.active) - Math.abs(y - p.active));
       if (a.state === 'alive') {
@@ -263,7 +266,7 @@ class World {
         this.control(a, this.homing && idle ? this.botInput(a, 0, p, a, dt) : inp, dt);
         if (!this.homing) this.record(p, a);
       }
-      bots.forEach((i, k) => { const c = cats[i]; if (c.state === 'alive') { c.stay = p.hold; this.control(c, this.botInput(c, k + 1, p, a, dt), dt); } });
+      bots.forEach((i, k) => { const c = cats[i]; if (c.state === 'alive') { c.stay = p.hold || !!c.sit; this.control(c, this.botInput(c, k + 1, p, a, dt), dt); } });
     }
 
     this.solve(alive, dt);
@@ -304,7 +307,7 @@ class World {
       c.vy = 0; c.ice = !!hy.ice; c.airT = 0;
       c.ground = hy.box || { kind: '' };
       c.gvx = hy.box ? (hy.box.vx || 0) : 0;
-      c.oneway = hy.box ? hy.box.kind === 'mover' || hy.box.kind === 'crumble' : this.tile(Math.floor(c.x / T), Math.floor((c.y + c.hh + 2) / T)) === ONEWAY;
+      c.oneway = hy.box ? (hy.box.kind === 'mover' && !hy.box.sc) || hy.box.kind === 'crumble' : this.tile(Math.floor(c.x / T), Math.floor((c.y + c.hh + 2) / T)) === ONEWAY;
       if (hy.box && hy.box.kind === 'crumble' && hy.box.st === 0) { hy.box.st = 1; hy.box.t = .95; this.emit('crumble', { x: hy.box.x, y: hy.box.y }); }
     } else { if (hy) c.vy = 0; c.ground = null; c.gvx = 0; c.ice = false; c.airT += dt; }
     if (c.inv > 0) c.inv -= dt;
@@ -317,8 +320,8 @@ class World {
       if (!this.solid(h.tx, ty)) return null;
       top = ty * T;
       if (this.solid(h.tx, ty - 1)) return null;
-    } else if (h.box.kind === 'crate') top = h.box.y; else return null;
-    if (h.box && c.ground) return null; // стоя на земле, ящик толкаем, а не залезаем
+    } else if (h.box.kind === 'crate' || h.box.kind === 'block') top = h.box.y; else return null;
+    if (h.box && h.box.kind === 'crate' && c.ground) return null; // стоя на земле, ящик толкаем, а не залезаем
     const cx = Math.floor(c.x / T); if (this.solid(cx, Math.floor((top - 4) / T))) return null;
     return top >= c.y - 15 && top < feet - 1 ? top : null;
   }
@@ -386,6 +389,7 @@ class World {
   stepObjects(dt) {
     const t = this.time;
     for (const m of this.movers) {
+      if (m.ch || m.sc) continue; // их двигает stepMech
       const k = clamp(.5 - .72 * Math.cos((t / m.T + m.ph) * Math.PI * 2), 0, 1); // пауза на концах пути
       const nx = m.ax + (m.bx - m.ax) * k, ny = m.ay + (m.by - m.ay) * k;
       m.dx = nx - m.x; m.dy = ny - m.y; m.vx = m.dx / dt; m.vy = m.dy / dt;
@@ -401,20 +405,22 @@ class World {
       else if (k.st === 2 && (k.t -= dt) <= 0) k.st = 0;
     }
     for (const s of this.springs) if (s.a > 0) s.a = Math.max(0, s.a - dt * 3);
+    this.stepMech(dt);
     for (const k of this.crates) this.stepCrate(k, dt);
     for (const b of this.buttons) {
       let n = 0;
-      for (const c of this.cats) if (c.state === 'alive' && c.ground && c.x > b.x - 6 && c.x < b.x + b.w + 6 && Math.abs(c.y + c.hh - b.y) < 44) n++;
-      for (const k of this.crates) if (!k.dead && k.x + k.w > b.x + 8 && k.x < b.x + b.w - 8 && Math.abs(k.y + k.h - b.y) < 6) n += b.need;
+      for (const c of this.cats) if (!b.crate && c.state === 'alive' && c.ground && (b.who === undefined || c.id === b.who) && c.x > b.x - 6 && c.x < b.x + b.w + 6 && Math.abs(c.y + c.hh - b.y) < 44) n++;
+      if (b.who === undefined) for (const k of this.crates) if (!k.dead && k.x + k.w > b.x + 8 && k.x < b.x + b.w - 8 && Math.abs(k.y + k.h - b.y) < 6) n += b.need;
       b.count = Math.min(n, b.need);
-      const on = n >= b.need || (b.latch && b.on);
+      if (n >= b.need) b.left = b.time; else if (b.left > 0) b.left = Math.max(0, b.left - dt);
+      const on = n >= b.need || (b.latch && b.on) || b.left > 0;
       if (on !== b.on) { b.on = on; this.emit(on ? 'button' : 'buttonOff', { x: b.x + b.w / 2, y: b.y }); }
       b.press += ((b.on ? 1 : n / b.need * .6) - b.press) * Math.min(1, dt * 14);
     }
     this.gates.forEach((g, i) => {
-      const bs = this.buttons.filter(b => b.gate === i); g.want = bs.length > 0 && bs.every(b => b.on);
+      if (g.ch) g.want = this.signal(g.ch) || (g.keep && g.want); else { const bs = this.buttons.filter(b => b.gate === i); g.want = bs.length > 0 && bs.every(b => b.on); }
       const blocked = !g.want && this.cats.some(c => c.state === 'alive' && c.x + c.hw > g.x && c.x - c.hw < g.x + g.w && c.y + c.hh > g.y0 && c.y - c.hh < g.y0 + g.h);
-      if (g.want) g.open = Math.min(1, g.open + dt * 1.6); else if (!blocked) g.open = Math.max(0, g.open - dt * 2);
+      if (g.want) g.open = Math.min(1, g.open + dt * (g.T ? 1 / g.T : 1.6)); else if (!blocked) g.open = Math.max(0, g.open - dt * (g.Tc ? 1 / g.Tc : 2));
     });
   }
   stepCrate(k, dt) {
@@ -428,7 +434,8 @@ class World {
     if (k.vx && this.moveX(body, k.vx * dt, k)) k.vx = 0;
     k.vy = Math.min(900, k.vy + this.g * dt);
     const sv = this._boxes; this._boxes = sv.filter(b => b !== k);
-    if (this.moveY(body, k.vy * dt)) { if (k.vy > 260) this.emit('thud', { x: body.x, y: body.y + body.hh }); k.vy = 0; }
+    const hy = this.moveY(body, k.vy * dt); k.on = hy ? hy.box || null : null;
+    if (hy) { if (k.vy > 260) this.emit('thud', { x: body.x, y: body.y + body.hh }); k.vy = 0; }
     this._boxes = sv;
     k.x = body.x - body.hw; k.y = body.y - body.hh; k.dx = k.x - ox; k.dy = k.y - oy;
     for (const c of this.cats) if (c.state === 'alive' && c.ground === k) { c.x += k.dx; c.y += k.dy; }
@@ -449,18 +456,19 @@ class World {
       if (this.tile(x, yt) === SPIKED && c.y - c.hh < yt * T + 24) return this.kill(c, 'spike');
     }
     for (const s of this.saws) if (hyp(s.x - c.x, s.y - c.y) < s.r + 11) return this.kill(c, 'saw');
+    if (this.beams.length && this.beamHit(c.x, c.y, 15)) return this.kill(c, 'beam');
     for (const m of this.moths) if (!m.dead && hyp(m.x - c.x, m.y - c.y) < 27) return this.kill(c, 'moth');
   }
   kill(c, why) {
     if (c.state !== 'alive' || c.inv > 0) return;
-    c.state = 'dead'; c.t = .55; c.vx = c.vy = 0; c.ground = null;
+    c.state = 'dead'; c.sit = false; c.t = .55; c.vx = c.vy = 0; c.ground = null;
     if (!c.bot) {
       const p = this.players.find(p => this.cats[p.active] === c), tr = p.trail; let i = tr.length - 1; while (i > 0 && !tr[i].g) i--;
       tr.length = Math.max(0, i + 1); if (i >= 0 && tr[i]) tr[i].j = false;
       this.deaths++; this.score = Math.max(0, this.score - 50); this.combo = 0; }
     this.emit('death', { cat: c.id, x: c.x, y: Math.min(c.y, this.H * T - 10), why, bot: c.bot });
   }
-  toBubble(c) { if (c.state === 'alive') { c.state = 'bubble'; c.t = 0; c.ground = null; c.stuck = 0; this.emit('bubble', { x: c.x, y: c.y }); } }
+  toBubble(c) { if (c.state === 'alive') { c.state = 'bubble'; c.sit = false; c.t = 0; c.ground = null; c.stuck = 0; this.emit('bubble', { x: c.x, y: c.y }); } }
   stepBubbles(dt) {
     const alive = this.cats.filter(c => c.state === 'alive');
     for (const c of this.cats) {
@@ -486,7 +494,7 @@ class World {
     }
     if (!alive.length && this.cats.some(c => c.state !== 'home') && this.cats.every(c => c.state !== 'dead')) { this.emit('wipe', {}); this.toCheckpoint(); }
   }
-  nearHazard(c) { return this.saws.some(s => hyp(s.x - c.x, s.y - c.y) < s.r + 40); }
+  nearHazard(c) { return this.saws.some(s => hyp(s.x - c.x, s.y - c.y) < s.r + 40) || !!this.beamHit(c.x, c.y, 34); }
 
   // ---------- очки ----------
   addScore(n, x, y, label) {
@@ -516,10 +524,10 @@ class World {
       else {
         const c = this.cats[k.by], tx = c.x - c.face * 26, ty = c.y - 34; k.x += (tx - k.x) * .06; k.y += (ty - k.y) * .06;
         if (c.state === 'alive' && hyp(c.x - this.door.x, c.y - this.door.y + 20) < 330 && alive.some(q => hyp(q.x - this.door.x, q.y - this.door.y + 20) < 64)) { // ключ может нести любой кот, лишь бы команда была рядом
-          k.used = true; this.doorOpen = true; this.homing = true; this.emit('door', { x: this.door.x, y: this.door.y }); }
+          k.used = true; this.doorOpen = true; this.homing = true; for (const p of this.players) p.hold = false; for (const q of this.cats) q.sit = false; this.emit('door', { x: this.door.x, y: this.door.y }); }
       }
     }
-    for (const c of alive) for (const f of this.checks) if (!f.on && Math.abs(c.x - f.x) < 34 && Math.abs(c.y + c.hh - f.y) < 70) { this.checks.forEach(o => o.cur = false); f.on = f.cur = true; this.cp = { x: f.x, y: f.y }; this.emit('check', { x: f.x, y: f.y }); }
+    for (const c of alive) for (const f of this.checks) if (!f.on && Math.abs(c.x - f.x) < 34 && Math.abs(c.y + c.hh - f.y) < 70) { this.checks.forEach(o => o.cur = false); f.on = f.cur = true; this.cp = { x: f.x, y: f.y }; this.cpPhase = this.phase; this.emit('check', { x: f.x, y: f.y }); }
     if (this.doorOpen) for (const c of alive) if (c.ground && Math.abs(c.x - this.door.x) < 18 && Math.abs(c.y + c.hh - this.door.y) < 12) { c.state = 'home'; this.emit('home', { x: c.x, y: c.y, cat: c.id }); }
   }
   finish() {
@@ -538,15 +546,15 @@ class World {
     const p = this.players[pid], ok = i => p.cats.includes(i) && this.cats[i].state !== 'home';
     if (to === undefined) { const n = p.cats.length, at = p.cats.indexOf(p.active); for (let k = 1; k <= n; k++) { const i = p.cats[(at - k + n * 2) % n]; if (ok(i)) { to = i; break; } } }
     if (to === undefined || !ok(to) || to === p.active) return;
-    const c = this.cats[to];
-    p.trail.length = Math.min(p.trail.length, c.ptr + 1); p.active = to;
+    const c = this.cats[to], old = this.cats[p.active]; if (old.grip && old.ground && old.state === 'alive' && !this.homing) old.sit = true; // вцепился и переключились — остаётся сидеть
+    c.sit = false; p.trail.length = Math.min(p.trail.length, c.ptr + 1); p.active = to;
     for (const i of p.cats) { const o = this.cats[i]; o.ptr = Math.min(o.ptr, Math.max(0, p.trail.length - 1)); o.lastJ = Math.min(o.lastJ, o.ptr); o.stuck = 0; }
     this.emit('switch', { cat: to, x: c.x, y: c.y });
   }
-  toggleHold(pid) { const p = this.players[pid]; if (p.cats.length < 2) return; p.hold = !p.hold; this.emit('hold', { on: p.hold, x: this.cats[p.active].x, y: this.cats[p.active].y }); }
+  toggleHold(pid) { const p = this.players[pid]; if (p.cats.length < 2) return; const any = p.hold || p.cats.some(i => this.cats[i].sit); p.hold = !any; if (any) for (const i of p.cats) this.cats[i].sit = false; this.emit('hold', { on: p.hold, x: this.cats[p.active].x, y: this.cats[p.active].y }); }
   meow(pid) {
     const p = this.players[pid], a = this.cats[p.active]; if (p.meow > 0 || a.state !== 'alive') return;
-    p.meow = 3; p.hold = false; this.emit('meow', { cat: a.id, x: a.x, y: a.y });
+    p.meow = 3; p.hold = false; for (const i of p.cats) this.cats[i].sit = false; this.emit('meow', { cat: a.id, x: a.x, y: a.y });
     for (const i of p.cats) { const c = this.cats[i]; if (i !== p.active && c.state === 'alive' && hyp(c.x - a.x, c.y - a.y) > 90) this.toBubble(c); }
   }
 
@@ -562,22 +570,23 @@ class World {
       tr.length = i + 1; for (const k of p.cats) { const c = this.cats[k]; c.ptr = Math.min(c.ptr, i); c.lastJ = Math.min(c.lastJ, i - 1); } break; } }
     const firm = !!g && g.kind !== 'cat'; push(a.x, a.y, ref, firm, false); a.recG = firm; // голова соседа — не земля, вести туда ботов нельзя
   }
-  groundBelow(x, y, n) { const tx = Math.floor(x / T); let ty = Math.floor(y / T); for (let i = 0; i <= n; i++) { const t = this.tile(tx, ty + i); if (t === SOLID || t === ICE || t === ONEWAY) return true; if (t === SPIKE) return false; } return false; }
+  groundBelow(x, y, n) { const tx = Math.floor(x / T); let ty = Math.floor(y / T); for (let i = 0; i <= n; i++) { const t = this.tile(tx, ty + i); if (t === SOLID || t === ICE || t === ONEWAY) return true; if (t === SPIKE) return false; if (this.blocks.some(k => k.on && x > k.x && x < k.x + k.w && Math.floor(k.y / T) === ty + i)) return true; } return false; }
 
   // Пилы и мотыльки ходят по расписанию, поэтому бот может заглянуть вперёд: через сколько секунд его заденет
   hazardAt(x, y, t) {
     for (const s of this.saws) { const k = .5 - .5 * Math.cos((t / s.T + s.ph) * Math.PI * 2); if (hyp(s.ax + (s.bx - s.ax) * k - x, s.ay + (s.by - s.ay) * k - y) < s.r + 19) return true; }
     for (const m of this.moths) if (!m.dead) { const a = (t / m.T + m.ph) * Math.PI * 2; if (hyp(m.cx + Math.sin(a) * m.ax - x, m.cy + Math.sin(a * 2) * m.ay - y) < 34) return true; }
-    return false;
+    return this.beams.length > 0 && !!this.beamHit(x, y, 22);
   }
   hitTime(c, dir, jump) {
-    const fly = this.jumpV * 2 / this.g, T1 = jump ? fly + .3 : .55; // после приземления тоже должно быть чисто
-    for (let q = .04; q <= T1; q += .04) { const y = jump ? Math.min(c.y, c.y - this.jumpV * q + this.g * q * q / 2) : c.y; if (this.hazardAt(c.x + dir * P.RUN * q, y, this.time + q)) return q; }
+    const fly = this.jumpV * 2 / this.g, T1 = jump ? fly + .3 : .55; let far = 1e9; if (!jump && dir) for (const k of this._boxes) if (c.y + c.hh > k.y + 2 && c.y - c.hh < k.y + k.h && (k.x + k.w / 2 - c.x) * dir > 0) far = Math.min(far, Math.max(0, (dir > 0 ? k.x - c.x : c.x - k.x - k.w) - c.hw)); // дальше ящика или решётки не уйти
+    // после приземления тоже должно быть чисто
+    for (let q = .04; q <= T1; q += .04) { const y = jump ? Math.min(c.y, c.y - this.jumpV * q + this.g * q * q / 2) : c.y; if (this.hazardAt(c.x + dir * Math.min(far, P.RUN * q), y, this.time + q)) return q; }
     return 9;
   }
   botInput(c, k, p, lead, dt) {
     const j0 = c.lastJ, o = this.botPlan(c, k, p, lead, dt);
-    if (c === lead || !c.ground || o.d || c.state !== 'alive' || !(this.saws.some(s => Math.abs(s.x - c.x) < 330 && Math.abs(s.y - c.y) < 330) || this.moths.some(m => !m.dead && Math.abs(m.x - c.x) < 260 && Math.abs(m.y - c.y) < 260))) return o;
+    if (c === lead || !c.ground || o.d || c.state !== 'alive' || !(this.saws.some(s => Math.abs(s.x - c.x) < 330 && Math.abs(s.y - c.y) < 330) || this.moths.some(m => !m.dead && Math.abs(m.x - c.x) < 260 && Math.abs(m.y - c.y) < 260) || this.beams.some(b => b.on && Math.abs(clamp(c.x, Math.min(b.x, b.x + b.dx * b.len), Math.max(b.x, b.x + b.dx * b.len)) - c.x) < 260))) return o;
     const d = o.r - o.l; if (this.hitTime(c, d, o.u) === 9) return o;
     c.lastJ = j0; let best = null, bt = -1;
     for (const [dd, u] of [[0, 0], [-d || -1, 0], [d || 1, 0], [0, 1], [d || 1, 1], [-d || -1, 1]]) {
@@ -600,7 +609,7 @@ class World {
     }
     if (!c.ground && c.hangT > .18 && c.sup && !(lead !== c && lead.state === 'alive' && lead.y > c.y - 30 && this.safeDrop(c))) {
       o.u = 1; const dx = c.sup.dx; if (Math.abs(dx) > .12) go(dx); else if (c.wall) go(c.wall);
-      c.stuck += dt; if (c.stuck > 3.2 && lead !== c && lead.ground) this.toBubble(c); return o;
+      c.stuck += dt; if (c.stuck > 3.2 && lead !== c && lead.ground) this.giveUp(c); return o;
     }
     if (c !== lead && lead.pushing && c.ground && Math.abs(lead.y - c.y) < 60) { const b = lead.pushing, side = (lead.pushDir > 0 ? b.x - c.hw : b.x + b.w + c.hw) - lead.pushDir * (c.bot ? k * 27 : -14), dx = side - c.x; if (dx * lead.pushDir > -60) { if (Math.abs(dx) > 5) go(dx); if (Math.abs(dx) < 16) { c.botPush = b; c.pushDir = lead.pushDir; c.face = lead.pushDir; } c.stuck = 0; return o; } } // толкают гуськом
     const tr = p.trail, end = tr.length - 1;
@@ -616,6 +625,13 @@ class World {
     // слез с платформы не там, где ведущий: продолжить с ближайшей твёрдой точки следа, а не ждать платформу
     if (c.ground && !c.ground.kind && tr[q].ref) for (let i = q + 1; i <= end; i++) { const t = tr[i], dx = this.tx(t) - c.x; if (t.g && !t.ref && Math.abs(this.ty(t) - c.y) < 26 && Math.abs(dx) < 170 && this.groundBelow(c.x + dx / 3, c.y, 1) && this.groundBelow(c.x + dx * 2 / 3, c.y, 1)) { q = i; c.lastJ = Math.max(c.lastJ, i - 1); break; } }
     c.ptr = q;
+    // уже на другой чаше весов, чем думает след: продолжить с неё
+    if (c.ground && c.ground.sc && tr[q].ref !== c.ground) {
+      let i = q + 1; while (i <= end && tr[i].ref !== c.ground) i++;
+      if (i <= end) { q = i; c.lastJ = Math.max(c.lastJ, i - 1); }
+      else for (i = q + 1; i < end; i++) if (tr[i].g && !tr[i].ref && Math.abs(this.tx(tr[i]) - c.x) < 160 && Math.abs(this.ty(tr[i]) - c.y) < 130) { c.ptr = c.lastJ = i - 1; o.u = 1; c.prevU = false; go(this.tx(tr[Math.min(i + 6, end)]) - c.x); return o; } // ведущий на эту чашу не наступал: прыгать сразу к его следу
+    }
+    c.ptr = q;
     const nextG = i => { while (i < end && !tr[i].g) i++; return i; };
     if (c.vault > 0) { c.vault -= dt; if (c.ground) c.vault = 0; else { const dx = this.vaultX(c) - c.x; if (Math.abs(dx) > 10) go(dx); return o; } } // запрыгнул по верёвке — рулить к тому, кто держал
     if (!c.ground) {
@@ -630,7 +646,8 @@ class World {
     const rest = (end - q) * 8;
     c.boost = rest > gap + 24 ? 1.3 : 1;
     if (rest <= gap || q >= end) {
-      c.stuck = 0; if (this.homing) { const dx = this.door.x - c.x; if (Math.abs(dx) > 6) go(dx); return o; }
+      if (c !== lead && lead.ground && !this.homing && hyp(lead.x - c.x, lead.y - c.y) > gap + 130) { c.stuck += dt; if (c.stuck > 3) this.giveUp(c); } else c.stuck = 0; // след кончился, а ведущий далеко
+      if (this.homing) { const dx = this.door.x - c.x; if (Math.abs(dx) > 6) go(dx); return o; }
       if (lead.ground && hyp(lead.x - c.x, lead.y - c.y) > gap + 60 && Math.abs(lead.y - c.y) < 30 && this.groundBelow(c.x + sgn(lead.x - c.x) * 34, c.y, 3)) go(lead.x - c.x);
       else for (const n of this.cats) if (n !== c && n.state === 'alive' && n.ground && !onBtn && Math.abs(n.y - c.y) < 8 && Math.abs(n.x - c.x) < 38) { const s = sgn(c.x - n.x) || (c.id > n.id ? 1 : -1); if (this.groundBelow(c.x + s * 24, c.y, 1)) c.nudge = s * 45; }
       return o;
@@ -654,13 +671,14 @@ class World {
     // застрял — подпрыгнуть, а если не помогло, прилететь к ведущему в пузыре
     if (hyp(c.x - c.sx, c.y - c.sy) > 26) { c.sx = c.x; c.sy = c.y; c.stuck = 0; } else c.stuck += dt;
     if (c.stuck > .8 && Math.floor(c.stuck / .7) !== Math.floor((c.stuck - dt) / .7)) { o.u = 1; c.prevU = false; }
-    if (c.stuck > 2.4 && lead !== c && lead.ground) this.toBubble(c);
+    if (c.stuck > 2.4 && lead !== c && lead.ground) this.giveUp(c);
     return o;
   }
   // под котом есть безопасная земля: значит, ведущий спускается нарочно, держать его не надо
   vaultX(c) { const v = c.vcat, l = this.groundBelow(v.x - 34, v.y, 1), r = this.groundBelow(v.x + 34, v.y, 1); return v.x + (l && !r ? -22 : r && !l ? 22 : 0); } // держащий стоит на краю — приземляться дальше от обрыва
   safeDrop(c) { return this.groundBelow(c.x, c.y, 9) || this.movers.some(m => c.x > m.x - 4 && c.x < m.x + m.w + 4 && m.y > c.y && m.y < c.y + 5 * T); }
-  waitBot(c, dt, lead) { c.wait = true; c.stuck += dt; if (c.stuck > 7 && lead !== c && lead.ground) this.toBubble(c); }
+  waitBot(c, dt, lead) { c.wait = true; c.stuck += dt; if (c.stuck > 7 && lead !== c && lead.ground) this.giveUp(c); }
+  giveUp(c) { if (this.tethered(c)) c.stuck = 0; else this.toBubble(c); }
 }
 
 G.Core = { P, T, EMPTY, SOLID, ICE, SPIKE, SPIKED, ONEWAY, LevelBuilder, World, clamp, segDist };

@@ -1,5 +1,5 @@
 // Случайные нажатия во всех режимах: ищем падения, NaN и порванную верёвку.  node tests/fuzz.js
-require('../js/core.js'); require('../js/levels.js');
+require('../js/core.js'); require('../js/mech.js'); require('../js/levels.js'); require('../js/levels2.js');
 const ONLY = +process.argv[2] || 0; // можно указать одно число игроков: node tests/fuzz.js 2
 let s = 7 + ONLY; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; let bad = 0, stretch = 0, inside = 0, steps = 0;
 for (const [li, def] of LEVELS.entries()) for (let pl = ONLY || 1; pl <= (ONLY || 4); pl++) for (let run = 0; run < 3; run++) {

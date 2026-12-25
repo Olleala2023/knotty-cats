@@ -4,7 +4,7 @@
 const $ = s => document.querySelector(s), { World, P, T } = Core, cv = $('#game'), view = new View(cv);
 const KEYS = 'kotosvyazka-v1'; let save = {}; try { save = JSON.parse(localStorage.getItem(KEYS)) || {}; } catch { /* хранилище недоступно — играем без рекордов */ }
 const store = () => { try { localStorage.setItem(KEYS, JSON.stringify(save)); } catch { /* то же */ } };
-let world = null, mode = 'menu', players = 1, level = 0, acc = 0, last = 0, endT = 0;
+let tab = 0, hintT = 0, calmT = 0, lastCp = 0; let world = null, mode = 'menu', players = 1, level = 0, acc = 0, last = 0, endT = 0;
 const down = new Set(), touch = {};
 
 // Сцена меню: настоящая физика, двое держат, двое качаются
@@ -13,9 +13,10 @@ function openMenu() {
   mode = 'menu'; world = new World(MENU, 4); [13.05, 17, 22, 25.95].forEach((x, i) => { const c = world.cats[i]; c.x = (x + .5) * T; c.y = i % 3 ? 7 * T : 5 * T - 18; c.inv = 0; c.face = i < 2 ? 1 : -1; }); world.ropes.forEach(r => world.resetRope(r));
   view.load(world, true); Sound.theme('garden'); document.body.dataset.mode = 'menu'; cards();
 }
-function start(i) { level = i; world = new World(LEVELS[i], players); view.load(world, false); mode = 'play'; acc = 0; endT = 0; Sound.init(); Sound.theme(LEVELS[i].theme); document.body.dataset.mode = 'play'; $('#lvl').textContent = LEVELS[i].name; $('#help').innerHTML = helpLine(); $('#toast').textContent = LEVELS[i].name; $('#toast').classList.remove('go'); void $('#toast').offsetWidth; $('#toast').classList.add('go'); document.activeElement?.blur(); }
+function hint() { const s = mode === 'play' && world.hintFor(world.cats[world.players[0].active].x); if (!s) return; $('#hint').textContent = s; $('#hint').classList.add('on'); hintT = 9; calmT = 0; }
+function start(i) { level = i; tab = LEVELS[i].set || 0; hintT = calmT = lastCp = 0; $('#hint').classList.remove('on'); document.body.toggleAttribute('data-hints', !!LEVELS[i].set); world = new World(LEVELS[i], players); view.load(world, false); mode = 'play'; acc = 0; endT = 0; Sound.init(); Sound.theme(LEVELS[i].theme); document.body.dataset.mode = 'play'; $('#lvl').textContent = LEVELS[i].name; $('#help').innerHTML = helpLine(); $('#toast').textContent = LEVELS[i].name; $('#toast').classList.remove('go'); void $('#toast').offsetWidth; $('#toast').classList.add('go'); document.activeElement?.blur(); }
 const K = s => s.split(' ').map(k => `<kbd>${k}</kbd>`).join('');
-const helpLine = () => players === 1 ? `${K('← →')} бег <i></i>${K('↑')} прыжок, лезть <i></i>${K('↓')} вцепиться <i></i>${K('Q')} другой кот <i></i>${K('E')} «стоять!» <i></i>${K('R')} «мяу, ко мне!»` : players === 2 ? `Первый: ${K('W A S D')} ${K('Q')} другой кот ${K('E')} стоять <i></i> Второй: ${K('← ↑ ↓ →')} ${K('.')} другой кот ${K('/')} стоять` : `1: ${K('W A S D')} <i></i>2: ${K('← ↑ ↓ →')} <i></i>3: ${K('I J K L')}${players === 4 ? ` <i></i>4: цифры ${K('8 4 5 6')}` : ` ${K('U')} другой кот`}`;
+const helpLine = () => players === 1 ? `${K('← →')} бег <i></i>${K('↑')} прыжок, лезть <i></i>${K('↓')} вцепиться <i></i>${K('Q')} другой кот <i></i>${K('E')} «стоять!» <i></i>${K('R')} «мяу, ко мне!»${mode === 'play' && LEVELS[level].set ? ` <i></i>${K('↓')}+${K('Q')} посадить кота <i></i>${K('H')} подсказка` : ''}` : players === 2 ? `Первый: ${K('W A S D')} ${K('Q')} другой кот ${K('E')} стоять <i></i> Второй: ${K('← ↑ ↓ →')} ${K('.')} другой кот ${K('/')} стоять` : `1: ${K('W A S D')} <i></i>2: ${K('← ↑ ↓ →')} <i></i>3: ${K('I J K L')}${players === 4 ? ` <i></i>4: цифры ${K('8 4 5 6')}` : ` ${K('U')} другой кот`}`;
 
 const MAPS = [
   { l: 'KeyA', r: 'KeyD', u: 'KeyW', d: 'KeyS', sw: 'KeyQ', ho: 'KeyE', me: 'KeyR' },
@@ -37,6 +38,7 @@ const GAMEKEYS = new Set(['Space', 'Tab', 'Slash', 'ArrowLeft', 'ArrowRight', 'A
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; Sound.init();
   if (e.code === 'KeyM') return mute();
+  if (e.code === 'KeyH') return hint();
   if (e.code === 'Escape') { if (mode === 'play' || mode === 'pause') pause(); else if (mode === 'win') openMenu(); return; }
   if (mode === 'win' && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); return next(); }
   if (mode !== 'play') return; if (GAMEKEYS.has(e.code)) e.preventDefault(); if (e.repeat) return; down.add(e.code);
@@ -59,10 +61,12 @@ function win() {
 function next() { level < LEVELS.length - 1 ? start(level + 1) : openMenu(); }
 
 function cards() {
-  $('#levels').innerHTML = LEVELS.map((l, i) => { const s = save[l.id]; return `<button class="card" data-i="${i}" style="--c:${Art.THEMES[l.theme].hills[2]}"><canvas width="360" height="200" aria-hidden="true"></canvas><span class="cap"><b>${l.name}</b><small>${l.hint}</small><span class="st" aria-label="Звёзд: ${s ? s.stars.filter(Boolean).length : 0} из 3">${[0, 1, 2].map(k => star(s?.stars[k])).join('')}${s ? `<em>${s.score}</em>` : ''}</span></span></button>`; }).join('');
+  document.querySelectorAll('#sets button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s === tab));
+  $('#levels').innerHTML = LEVELS.map((l, i) => { if ((l.set || 0) !== tab) return ''; const s = save[l.id]; return `<button class="card" data-i="${i}" style="--c:${Art.THEMES[l.theme].hills[2]}"><canvas width="360" height="200" aria-hidden="true"></canvas><span class="cap"><b>${l.name}</b><small>${l.hint}</small><span class="st" aria-label="Звёзд: ${s ? s.stars.filter(Boolean).length : 0} из 3">${[0, 1, 2].map(k => star(s?.stars[k])).join('')}${s ? `<em>${s.score}</em>` : ''}</span></span></button>`; }).join('');
   document.querySelectorAll('.card').forEach(b => { const i = +b.dataset.i, th = Art.THEMES[LEVELS[i].theme], c = b.querySelector('canvas'), g = c.getContext('2d'); g.drawImage(Art.sky(th, 360, 200), 0, 0); const L = view.layers[LEVELS[i].theme] ||= [0, 1, 2].map(k => Art.hillLayer(th, k)); L.forEach((h, k) => g.drawImage(h, 300 * k, 100, 1000, 560, 0, 34 + k * 26, 360, 202)); g.fillStyle = th.soil[0]; g.beginPath(); g.roundRect(-10, 172, 380, 60, 14); g.fill(); g.fillStyle = th.top; g.beginPath(); g.roundRect(-10, 170, 380, 11, 5); g.fill(); [0, 1].forEach(k => { const n = (i + k * 2) % 4, x = k ? 236 : 130; if (!k) { g.strokeStyle = '#3a2140'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(130, 143); g.quadraticCurveTo(183, 176, 236, 143); g.stroke(); g.strokeStyle = '#ff5d6c'; g.lineWidth = 4; g.stroke(); } Art.cat(g, n, { x, y: 171, t: i + k, face: k ? -1 : 1, tail: 0, scale: 1.55, happy: k === i % 2 }); }); b.onclick = () => start(i); });
 }
 document.querySelectorAll('#players button').forEach(b => b.onclick = () => { players = +b.dataset.n; document.querySelectorAll('#players button').forEach(q => q.setAttribute('aria-pressed', q === b)); $('#keys').innerHTML = helpLine(); Sound.init(); });
+document.querySelectorAll('#sets button').forEach(b => b.onclick = () => { tab = +b.dataset.s; cards(); }); $('#hintbtn').onclick = e => { hint(); e.currentTarget.blur(); };
 $('#keys').innerHTML = helpLine(); $('#resume').onclick = pause; $('#retry').onclick = () => { world.toCheckpoint(); pause(); }; $('#again').onclick = $('#wagain').onclick = () => start(level); $('#quit').onclick = $('#wmenu').onclick = openMenu; $('#next').onclick = next; $('#pausebtn').onclick = pause; document.querySelectorAll('.mute').forEach(b => b.onclick = () => { Sound.init(); mute(); });
 document.querySelectorAll('#touch button').forEach(b => { const k = b.dataset.k, f = v => e => { e.preventDefault(); if (k.length === 1) touch[k] = v; else if (v && mode === 'play') world[k](0); }; b.addEventListener('pointerdown', f(1)); for (const q of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(q, f(0)); b.addEventListener('contextmenu', e => e.preventDefault()); });
 
@@ -73,6 +77,7 @@ function frame(t) {
     let inp; if (mode === 'menu') { const s = Math.sin(t / 1000 * 2.05), a = { r: s > .25, l: s < -.25 }; inp = [{ d: 1 }, a, a, { d: 1 }]; if (t < 900) inp = [{ d: 1 }, {}, {}, { d: 1 }]; } else inp = inputs();
     acc += dt; let n = 0; while (acc >= P.DT && n++ < 8) { world.step(inp); acc -= P.DT; } if (n >= 8) acc = 0;
     const ev = world.events; world.events = []; view.events(ev); if (mode !== 'menu') ev.forEach(Sound.play); view.update(dt);
+    if (mode === 'play') { if (hintT > 0 && (hintT -= dt) <= 0) $('#hint').classList.remove('on'); const n = world.checks.filter(c => c.on).length; if (n !== lastCp) { lastCp = n; calmT = 0; } calmT += dt; $('#hintbtn').classList.toggle('call', calmT > 45 && hintT <= 0); } // долго без нового флажка — кнопка подсказки подмигивает
     if (mode === 'play' && world.done && (endT += dt) > .9) win();
   }
   view.draw();

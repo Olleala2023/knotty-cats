@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Котосвязка</title>
-<meta name="claude:search" content="Котосвязка, a cooperative 2D rope-physics platformer about four cartoon cats tied together with a red cord. Players run, swing, hang and pull each other across six illustrated levels, collecting fish and carrying a key to the cat house. Works solo with bot cats or for up to four people on one keyboard or gamepads.">
+<meta name="claude:search" content="Котосвязка, a cooperative 2D rope-physics platformer about four cartoon cats tied together with a red cord. Players run, swing, hang and pull each other across twelve illustrated levels, six of them puzzles with scales, running wheels, bells, colour blocks and light beams, collecting fish and carrying a key to the cat house. Works solo with bot cats or for up to four people on one keyboard or gamepads.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap" rel="stylesheet">
@@ -19,6 +19,7 @@
   </header>
   <section id="panel">
     <div id="top">
+      <div id="sets" role="group" aria-label="Набор уровней"><button data-s="0" aria-pressed="true">Приключение</button><button data-s="1" aria-pressed="false">Загадки</button></div>
       <div id="players" role="group" aria-label="Сколько игроков">
         <button data-n="1" aria-pressed="true">Один игрок</button><button data-n="2" aria-pressed="false">Двое</button><button data-n="3" aria-pressed="false">Трое</button><button data-n="4" aria-pressed="false">Четверо</button>
       </div>
@@ -37,9 +38,11 @@
   <div class="chip" id="keychip"><span id="key"></span></div>
   <span class="sp"></span>
   <div class="chip" id="whochip"><span id="who"></span></div>
+  <button id="hintbtn" aria-label="Подсказка">?</button>
   <button id="pausebtn" aria-label="Пауза">II</button>
 </div>
 <div id="toast" aria-live="polite"></div>
+<p id="hint" aria-live="polite"></p>
 <p id="help" class="keys"></p>
 <div id="touch"><div><button data-k="l" aria-label="Влево">◀</button><button data-k="r" aria-label="Вправо">▶</button></div><div class="mid"><button data-k="switchCat">Кот</button><button data-k="toggleHold">Стоять</button><button data-k="meow">Мяу</button></div><div><button data-k="d" aria-label="Вцепиться">▼</button><button data-k="u" aria-label="Прыжок">▲</button></div></div>
 
@@ -47,9 +50,12 @@
 <div id="win" class="modal" role="dialog" aria-label="Уровень пройден"><div class="box"><div id="stars"></div><h2 id="wtitle"></h2><p class="sum"><strong id="total"></strong><span id="rec"></span></p><table><tbody id="rows"></tbody></table><button id="next" class="main"></button><div class="two"><button id="wagain">Ещё раз</button><button id="wmenu">В меню</button></div></div></div>
 
 <script src="js/core.js"></script>
+<script src="js/mech.js"></script>
 <script src="js/levels.js"></script>
+<script src="js/levels2.js"></script>
 <script src="js/art.js"></script>
 <script src="js/view.js"></script>
+<script src="js/viewmech.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/main.js"></script>
 </body>
