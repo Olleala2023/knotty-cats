@@ -16,6 +16,7 @@ W.initMech = function (b) {
   this.beams = b.beams.map(k => ({ x: c(k.x), y: c(k.y), dx: k.dir === 'l' ? -1 : k.dir === 'r' ? 1 : 0, dy: k.dir === 'd' ? 1 : k.dir === 'u' ? -1 : 0, ch: k.ch, inv: k.inv !== false, T: k.T, duty: k.duty || .5, ph: k.ph || 0, on: true, len: 0 }));
   this.hints = b.hints;
   this.src = {}; for (const s of [...this.buttons, ...this.wheels, ...this.tunes, ...this.scales]) if (s.ch) (this.src[s.ch] ||= []).push(s);
+  this.initMice(b);
 };
 // 'a|b' — сработает любой канал; внутри канала должны быть включены все источники
 W.signal = function (ch) { return ch.split('|').some(k => { const s = this.src[k]; return !!s && s.every(q => q.on); }); };
@@ -52,6 +53,7 @@ W.stepMech = function (dt) {
   }
   for (const n of this.notes) if (n.lamp) n.k += ((this.signal(n.lamp) ? 1 : 0) - n.k) * Math.min(1, dt * (this.signal(n.lamp) ? 4 : 1.2));
   for (const b of this.beams) { const p = b.T ? ((this.time / b.T + b.ph) % 1 + 1) % 1 : 0, was = b.on; b.on = !(b.ch && this.signal(b.ch) === b.inv) && (!b.T || p < b.duty); b.warn = b.T && p > .82; b.len = this.cast(b); if (was !== b.on && b.ch) this.emit('beam', { x: b.x, y: b.y, on: b.on }); }
+  this.stepMice(dt);
 };
 W.cast = function (b) { // луч упирается в стену, ящик, решётку или цветной блок
   let L = 0; const max = Math.max(this.W, this.H) * T;
@@ -67,7 +69,7 @@ W.ring = function (b) {
   if (b.c === t.seq[t.pos]) { if (++t.pos === t.seq.length) { t.on = true; this.addScore(100, b.x, b.y - 20, 'мелодия!'); this.emit('tune', { x: b.x, y: b.y }); } }
   else { t.pos = b.c === t.seq[0] ? 1 : 0; t.bad = .6; this.emit('wrong', { x: b.x, y: b.y }); }
 };
-W.resetMech = function () { this.phase = this.cpPhase; for (const t of this.tunes) if (!t.on) t.pos = 0; for (const q of this.cats) q.sit = false; };
+W.resetMech = function () { this.phase = this.cpPhase; for (const t of this.tunes) if (!t.on) t.pos = 0; for (const q of this.cats) q.sit = false; this.resetMice(); };
 // кот привязан к тому, кто сидит на месте: дальше ему не уйти, и это не «застрял»
 W.tethered = function (q) { for (const d of [-1, 1]) for (let i = q.id; ; i += d) { const r = this.ropes[d > 0 ? i : i - 1]; if (!r || !this.ropeOn(r) || r.L < r.len - 26) break; if (this.cats[i + d].sit || this.cats[i + d].stay) return true; } return false; };
 W.hintFor = function (x) { const h = this.hints.find(h => x >= c(h.x0) && x < c(h.x1)); return h && h.text; };

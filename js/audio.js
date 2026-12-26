@@ -2,8 +2,8 @@
 (function (G) {
 'use strict';
 let ac = null, out, mus, on = true, timer = 0, step = 0, song = null, nextT = 0;
-const SONGS = { garden: [[0, 4, 7, 9], [9, 0, 4, 7], [5, 9, 0, 4], [7, 11, 2, 4]], canyon: [[2, 5, 9, 0], [7, 11, 2, 5], [0, 4, 7, 11], [9, 0, 4, 7]], factory: [[9, 0, 4, 7], [2, 5, 9, 0], [4, 8, 11, 2], [9, 0, 4, 11]], peaks: [[0, 4, 7, 11], [7, 11, 2, 9], [9, 0, 4, 7], [5, 9, 0, 7]], snow: [[9, 0, 4, 11], [5, 9, 0, 4], [0, 4, 7, 11], [4, 7, 11, 2]], moon: [[5, 9, 0, 4], [4, 7, 11, 2], [2, 5, 9, 0], [0, 4, 7, 11]], dawn: [[0, 4, 7, 11], [5, 9, 0, 4], [9, 0, 4, 7], [7, 11, 2, 5]], desert: [[2, 5, 9, 0], [10, 2, 5, 9], [7, 10, 2, 5], [9, 1, 4, 7]], works: [[4, 7, 11, 2], [0, 4, 7, 11], [9, 0, 4, 7], [11, 2, 6, 9]], dream: [[5, 9, 0, 4], [7, 11, 2, 4], [4, 7, 11, 2], [9, 0, 4, 7]], cave: [[2, 5, 9, 4], [0, 4, 7, 2], [10, 2, 5, 9], [9, 0, 4, 7]], clock: [[9, 0, 4, 7], [5, 9, 0, 4], [2, 5, 9, 0], [4, 8, 11, 2]] };
-const BPM = { garden: 104, canyon: 96, factory: 118, peaks: 112, snow: 84, moon: 78, dawn: 100, desert: 92, works: 114, dream: 88, cave: 74, clock: 108 };
+const SONGS = { garden: [[0, 4, 7, 9], [9, 0, 4, 7], [5, 9, 0, 4], [7, 11, 2, 4]], canyon: [[2, 5, 9, 0], [7, 11, 2, 5], [0, 4, 7, 11], [9, 0, 4, 7]], factory: [[9, 0, 4, 7], [2, 5, 9, 0], [4, 8, 11, 2], [9, 0, 4, 11]], peaks: [[0, 4, 7, 11], [7, 11, 2, 9], [9, 0, 4, 7], [5, 9, 0, 7]], snow: [[9, 0, 4, 11], [5, 9, 0, 4], [0, 4, 7, 11], [4, 7, 11, 2]], moon: [[5, 9, 0, 4], [4, 7, 11, 2], [2, 5, 9, 0], [0, 4, 7, 11]], dawn: [[0, 4, 7, 11], [5, 9, 0, 4], [9, 0, 4, 7], [7, 11, 2, 5]], desert: [[2, 5, 9, 0], [10, 2, 5, 9], [7, 10, 2, 5], [9, 1, 4, 7]], works: [[4, 7, 11, 2], [0, 4, 7, 11], [9, 0, 4, 7], [11, 2, 6, 9]], dream: [[5, 9, 0, 4], [7, 11, 2, 4], [4, 7, 11, 2], [9, 0, 4, 7]], cave: [[2, 5, 9, 4], [0, 4, 7, 2], [10, 2, 5, 9], [9, 0, 4, 7]], clock: [[9, 0, 4, 7], [5, 9, 0, 4], [2, 5, 9, 0], [4, 8, 11, 2]], cellar: [[2, 5, 9, 12], [10, 14, 17, 9], [7, 10, 14, 5], [9, 13, 16, 7]], pantry: [[5, 9, 12, 16], [2, 5, 9, 12], [10, 14, 17, 9], [0, 4, 7, 10]], throne: [[9, 12, 16, 21], [5, 9, 12, 16], [2, 5, 9, 14], [4, 8, 11, 14]] };
+const BPM = { garden: 104, canyon: 96, factory: 118, peaks: 112, snow: 84, moon: 78, dawn: 100, desert: 92, works: 114, dream: 88, cave: 74, clock: 108, cellar: 98, pantry: 110, throne: 122 };
 function init() { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } out = ac.createGain(); out.gain.value = on ? .5 : 0; const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); mus = ac.createGain(); mus.gain.value = .3; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2100; mus.connect(lp); lp.connect(out); if (!timer) timer = setInterval(tick, 60); }
 function tone(f0, f1, d, type = 'sine', v = .3, at = 0, dst = out) { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + .02); }
 function noise(d, f, v = .2, at = 0) { if (!ac) return; const n = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; q.type = 'bandpass'; q.frequency.value = f; g.gain.value = v; s.connect(q); q.connect(g); g.connect(out); s.start(ac.currentTime + at); }
@@ -31,14 +31,25 @@ function play(e) {
     case 'toggle': tone(e.c ? 520 : 780, e.c ? 780 : 520, .22, 'triangle', .26); tone(1560, 1560, .5, 'sine', .1, .05); break;
     case 'wrong': tone(220, 150, .3, 'triangle', .24, .12); break; case 'tune': [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(n + 12), hz(n + 12), .5, 'sine', .2, .15 + i * .08)); break;
     case 'wheel': noise(.12, 700, .16); break; case 'beam': tone(e.on ? 200 : 700, e.on ? 700 : 120, .25, 'sawtooth', .07); break;
+    case 'mouse': tone(1500, 2300, .09, 'sine', .2); tone(1900, 900, .16, 'triangle', .16, .08); break; case 'squeak': tone(1700, 2100, .07, 'sine', .1); tone(1900, 2300, .06, 'sine', .09, .1); break;
+    case 'cheese': [4, 9, 16].forEach((n, i) => tone(hz(n + 12), hz(n + 12), .18, 'triangle', .18, i * .05)); break; case 'cheeseDrop': noise(.07, 420, .24); break; case 'nom': noise(.05, 1500, .14); break;
+    case 'king': tone(900, 260, .3, 'sawtooth', .1); noise(.2, 260, .4); if (!e.hp) [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => tone(hz(n), hz(n), .5, 'triangle', .2, .15 + i * .07)); break;
     case 'meow': meow(PITCH[e.cat], .3); break;
   }
 }
+// Записанная музыка: файлы лежат рядом с index.html. Для остальных уровней, или если файл не открылся, играет синтезатор
+const COZY = 'cozy-kittens-loop-105bpm-cmaj.ogg', TOY = 'toy-factory-loop-128bpm-gmaj.mp3';
+const FILES = { garden: COZY, snow: COZY, dawn: COZY, dream: COZY, pantry: COZY, factory: TOY, works: TOY, cellar: TOY, clock: TOY }, tapes = {};
+function tape() { // какой файл должен звучать; true — музыку играет он, синтезатор молчит
+  const f = FILES[song]; for (const k in tapes) if (k !== f || !on || document.hidden) tapes[k].pause(); if (!f || !on || document.hidden) return false;
+  let a = tapes[f]; if (!a) { a = tapes[f] = new Audio(f); a.loop = true; a.volume = .32; a.onerror = () => { a.bad = true; }; } if (a.bad) return false;
+  if (a.paused && !a.wait) { a.wait = true; a.play().then(() => { a.wait = false; }, e => { a.wait = false; if (e.name === 'NotSupportedError') a.bad = true; }); } return true;
+}
 function tick() {
-  if (!ac || !song || !on || document.hidden) { nextT = 0; return; } if (!nextT || nextT < ac.currentTime) nextT = ac.currentTime + .06;
+  if (!ac || !song || !on || document.hidden) { nextT = 0; tape(); return; } if (tape()) { nextT = 0; return; } if (!nextT || nextT < ac.currentTime) nextT = ac.currentTime + .06;
   const d = 30 / BPM[song]; while (nextT < ac.currentTime + .2) { const S = SONGS[song], c = S[Math.floor(step / 16) % 4], b = step % 16, at = nextT - ac.currentTime, r = Math.random();
     if (b % 8 === 0) tone(hz(c[0] - 24), hz(c[0] - 24), d * 6, 'triangle', .42, at, mus); if (b % 8 === 0) c.forEach(n => tone(hz(n - 12), hz(n - 12), d * 8, 'sine', .09, at, mus));
     if (b % 2 === 0 ? r < .85 : r < .28) { const n = c[(b * 3 + (step >> 4)) % 4] + (b % 5 === 0 ? 12 : 0); tone(hz(n), hz(n), d * 2.6, 'triangle', .17, at, mus); } step++; nextT += d; }
 }
-G.Sound = { init, play, theme(t) { song = t; }, toggle() { on = !on; if (out) out.gain.value = on ? .5 : 0; return on; }, get on() { return on; } };
+G.Sound = { init, play, theme(t) { song = t; }, toggle() { on = !on; if (out) out.gain.value = on ? .5 : 0; if (ac) tape(); return on; }, get music() { return Object.entries(tapes).filter(([, a]) => !a.paused).map(([f, a]) => [f, a.currentTime]); }, get on() { return on; } };
 })(window);

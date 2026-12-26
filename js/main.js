@@ -81,7 +81,7 @@ function frame(t) {
     if (mode === 'play' && world.done && (endT += dt) > .9) win();
   }
   view.draw();
-  if (mode === 'play') { set('#score', world.score); set('#fish', `${world.fish.filter(f => f.got).length}/${world.fish.length}`); set('#time', fmt(world.time)); const m = Math.min(5, 1 + Math.floor(world.combo / 4)); set('#combo', m > 1 ? `×${m}` : ''); set('#key', world.doorOpen ? 'Скорее в домик!' : world.key.by !== null ? 'Ключ у вас, несите к домику' : 'Найдите ключ'); const p = world.players[0]; set('#who', players === 1 ? Art.CATS[p.active].name + (p.hold ? ' · остальные стоят' : '') : ''); }
+  if (mode === 'play') { set('#score', world.score); set('#fish', `${world.fish.filter(f => f.got).length}/${world.fish.length}`); set('#time', fmt(world.time)); const m = Math.min(5, 1 + Math.floor(world.combo / 4)); set('#combo', m > 1 ? `×${m}` : ''); set('#key', world.doorOpen ? 'Скорее в домик!' : world.key.hide ? 'Ключ у мышиного короля' : world.key.by !== null ? 'Ключ у вас, несите к домику' : 'Найдите ключ'); const p = world.players[0]; set('#who', players === 1 ? Art.CATS[p.active].name + (p.hold ? ' · остальные стоят' : '') : ''); }
 }
 openMenu(); requestAnimationFrame(frame);
 window.__game = { get world() { return world; }, view, start: (i, p) => { if (p) players = p; start(i); }, get mode() { return mode; } };

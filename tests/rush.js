@@ -1,5 +1,5 @@
 // Можно ли проскочить загадку, не решив её? Бежим вправо, прыгаем где попало и смотрим, докуда добрались.  node tests/rush.js [номер уровня]
-require('../js/core.js'); require('../js/mech.js'); require('../js/levels.js'); require('../js/levels2.js');
+require('../js/core.js'); require('../js/mech.js'); require('../js/mice.js'); require('../js/levels.js'); require('../js/levels2.js'); require('../js/levels3.js');
 const only = +process.argv[2] || 0;
 LEVELS.forEach((def, li) => { if (!def.set || (only && li + 1 !== only)) return; const far = [], won = []; const why = {};
   for (let run = 0; run < 12; run++) { let s = 31 + run * 977; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, w = new Core.World(def, run % 4 + 1), inp = w.players.map(() => ({})); let mx = 0;

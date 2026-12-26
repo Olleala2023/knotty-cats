@@ -14,7 +14,7 @@ V.links = function () { // какие источники с какими уст�
   for (const k of w.gates) if (k.ch) dev.push({ ch: k.ch, x: k.x + k.w / 2, y: k.y0 + k.h, d: k }); for (const k of w.winds) if (k.ch) dev.push({ ch: k.ch, x: k.x + k.w / 2, y: k.y + k.h, d: k });
   for (const k of w.beams) if (k.ch) dev.push({ ch: k.ch, x: k.x + (k.dx ? T * .6 : 0), y: k.y, d: k }); for (const k of w.movers) if (k.ch) dev.push({ ch: k.ch + (k.auto ? '|' + k.auto : ''), x: k.ax + k.w / 2, y: k.ay + 24, d: k });
   for (const k of w.notes) if (k.lamp) dev.push({ ch: k.lamp, x: k.x, y: k.y, d: k });
-  const at = s => s.seq ? null : s.a && s.a.sc ? { x: s.a.x + s.a.w / 2, y: s.y + 26 } : { x: s.x + (s.w || 0) / 2, y: s.y };
+  const at = s => s.seq || s.king ? null : s.a && s.a.sc ? { x: s.a.x + s.a.w / 2, y: s.y + 26 } : { x: s.x + (s.w || 0) / 2, y: s.y };
   this.lk = dev.flatMap(d => d.ch.split('|').flatMap(ch => (w.src[ch] || []).map(s => ({ s, d, p: at(s), c: this.wireColor(ch) })))); this.lkW = w; return this.lk;
 };
 
