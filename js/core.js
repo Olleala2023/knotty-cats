@@ -527,7 +527,7 @@ class World {
           k.used = true; this.doorOpen = true; this.homing = true; for (const p of this.players) p.hold = false; for (const q of this.cats) q.sit = false; this.emit('door', { x: this.door.x, y: this.door.y }); }
       }
     }
-    for (const c of alive) for (const f of this.checks) if (!f.on && Math.abs(c.x - f.x) < 34 && Math.abs(c.y + c.hh - f.y) < 70) { this.checks.forEach(o => o.cur = false); f.on = f.cur = true; this.cp = { x: f.x, y: f.y }; this.cpPhase = this.phase; this.emit('check', { x: f.x, y: f.y }); }
+    for (const c of alive) for (const f of this.checks) if (!f.on && Math.abs(c.x - f.x) < 34 && Math.abs(c.y + c.hh - f.y) < 70) { this.checks.forEach(o => o.cur = false); f.on = f.cur = true; this.cp = { x: f.x, y: f.y }; this.cpPhase = this.phase; if (this.cheeses) for (const q of this.cheeses) if (q.hx < f.x && q.st === 'held') { this.emit('pop', { x: q.x, y: q.y - 12 }); this.cheeseHome(q); } /* сыр из пройденной комнаты дальше флажка не уносят */ this.emit('check', { x: f.x, y: f.y }); }
     if (this.doorOpen) for (const c of alive) if (c.ground && Math.abs(c.x - this.door.x) < 18 && Math.abs(c.y + c.hh - this.door.y) < 12) { c.state = 'home'; this.emit('home', { x: c.x, y: c.y, cat: c.id }); }
   }
   finish() {
@@ -547,7 +547,7 @@ class World {
     if (to === undefined) { const n = p.cats.length, at = p.cats.indexOf(p.active); for (let k = 1; k <= n; k++) { const i = p.cats[(at - k + n * 2) % n]; if (ok(i)) { to = i; break; } } }
     if (to === undefined || !ok(to) || to === p.active) return;
     const c = this.cats[to], old = this.cats[p.active]; if (old.grip && old.ground && old.state === 'alive' && !this.homing) old.sit = true; // вцепился и переключились — остаётся сидеть
-    c.sit = false; p.trail.length = Math.min(p.trail.length, c.ptr + 1); p.active = to;
+    c.sit = false; c.nudge = 0; /* бывший бот не должен дальше ползти сам */ p.trail.length = Math.min(p.trail.length, c.ptr + 1); p.active = to;
     for (const i of p.cats) { const o = this.cats[i]; o.ptr = Math.min(o.ptr, Math.max(0, p.trail.length - 1)); o.lastJ = Math.min(o.lastJ, o.ptr); o.stuck = 0; }
     this.emit('switch', { cat: to, x: c.x, y: c.y });
   }

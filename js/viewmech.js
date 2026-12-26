@@ -57,7 +57,12 @@ V.mechObjects = function (g) {
     else if (b.warn) { g.strokeStyle = 'rgba(255,95,120,.5)'; g.lineWidth = 2; g.setLineDash([5, 8]); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(X, Y); g.stroke(); g.setLineDash([]); } }
 };
 V.mechFront = function (g) { // обод колеса поверх бегущего кота
-  for (const k of this.world.wheels) { if (!this.on(k.x, k.y)) continue; g.save(); g.translate(k.x, k.y - 41); g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 41, 0, TAU); g.stroke(); g.strokeStyle = k.on ? '#ffd23f' : '#d9a06a'; g.lineWidth = 4.6; g.stroke(); g.rotate(k.a); g.fillStyle = INK; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; blob(g, Math.cos(a) * 41, Math.sin(a) * 41, 2.6); } g.restore(); }
+  for (const k of this.world.wheels) { if (!this.on(k.x, k.y)) continue; g.save(); g.translate(k.x, k.y - 41); g.strokeStyle = INK; g.lineWidth = 9; g.beginPath(); g.arc(0, 0, 41, 0, TAU); g.stroke(); g.strokeStyle = k.on ? '#ffd23f' : '#d9a06a'; g.lineWidth = 4.6; g.stroke(); g.rotate(k.a); g.fillStyle = INK; for (let i = 0; i < 12; i++) { const a = i * TAU / 12; blob(g, Math.cos(a) * 41, Math.sin(a) * 41, 2.6); } g.restore(); if (k.mouse) this.mouseSign(g, k); }
+};
+V.mouseSign = function (g, k) { // табличка над мышиным колесом; у колеса с двумя проводами — цветные стрелки
+  const x = k.x, y = k.y - 104; g.save(); g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 2.6; g.fillStyle = k.on ? '#ffe27a' : '#fff6ea'; const w = k.L ? 34 : 19; g.beginPath(); g.roundRect(x - w, y - 14, w * 2, 28, 9); g.fill(); g.stroke();
+  g.fillStyle = '#c9c3dc'; g.lineWidth = 2; for (const d of [-1, 1]) { g.beginPath(); g.arc(x + d * 7, y - 5, 5, 0, TAU); g.fill(); g.stroke(); } g.beginPath(); g.arc(x, y + 2, 8, 0, TAU); g.fill(); g.stroke(); g.fillStyle = INK; blob(g, x - 3, y + 1, 1.5); blob(g, x + 3, y + 1, 1.5); g.fillStyle = '#ff6f91'; blob(g, x, y + 5, 2);
+  if (k.L) for (const [d, q] of [[-1, k.L], [1, k.R]]) { g.fillStyle = this.wireColor(q.ch); g.globalAlpha = q.on ? 1 : .55; g.beginPath(); g.moveTo(x + d * 29, y); g.lineTo(x + d * 18, y - 8); g.lineTo(x + d * 18, y + 8); g.closePath(); g.fill(); g.stroke(); } g.restore();
 };
 V.mechUpdate = function (dt) { for (const k of this.world.wheels) if (k.by) { const s = this.cs[k.by.id]; s.speed += (1.05 - s.speed) * Math.min(1, dt * 14); s.walk += dt * 21; if (Math.random() < .25) this.puff(k.x, k.y - 4, 1, { v: 60, r: 3.5, g: 0 }); } };
 V.mechEvent = function (e) {
