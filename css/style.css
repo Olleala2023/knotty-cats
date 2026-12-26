@@ -69,6 +69,6 @@ table{width:100%;border-collapse:collapse;font-size:16px}
 th{font-weight:400;text-align:left}td{font-weight:700;text-align:right;padding:4px 0 4px 8px}td:last-child{font-weight:400;font-size:14px;width:38%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:1000px){#levels,#levels.many{grid-template-columns:repeat(3,minmax(0,1fr))}#keychip{display:none}}
-@media(max-width:600px){#levels,#levels.many{grid-template-columns:repeat(2,minmax(0,1fr))}#panel{margin-top:44vh}#whochip{display:none}.chip{padding:0 10px}}
+@media(max-width:600px){#sets{flex-wrap:wrap}#levels,#levels.many{grid-template-columns:repeat(2,minmax(0,1fr))}#panel{margin-top:44vh}#whochip{display:none}.chip{padding:0 10px}}
 @media(pointer:coarse){[data-mode=play] #help{display:none}[data-mode=play] #touch{display:flex}#touch{position:fixed;inset:auto 12px 14px;justify-content:space-between;align-items:flex-end;gap:8px;touch-action:none}#touch div{display:flex;gap:8px}#touch button{min-width:62px;min-height:62px;font-size:22px;padding:0;opacity:.88;touch-action:none}#touch .mid{flex-wrap:wrap;justify-content:center}#touch .mid button{min-width:58px;min-height:44px;font-size:14px;padding:0 6px}}
 @media(prefers-reduced-motion:reduce){#hintbtn.call{animation:none;background:var(--sun)}#toast.go{animation-timing-function:steps(1)}button{transition:none}}

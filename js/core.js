@@ -19,7 +19,7 @@ class LevelBuilder {
   constructor(w, h) {
     this.W = w; this.H = h; this.t = new Uint8Array(w * h);
     Object.assign(this, { fish: [], movers: [], saws: [], crates: [], gates: [], buttons: [], springs: [], crumbles: [],
-      winds: [], moths: [], signs: [], checks: [], scales: [], wheels: [], blocks: [], bells: [], tunes: [], notes: [], beams: [], mice: [], cheeses: [], hints: [], key: null, door: null, start: { x: 2, y: 5 } });
+      winds: [], moths: [], signs: [], checks: [], scales: [], wheels: [], blocks: [], bells: [], tunes: [], notes: [], beams: [], mice: [], cheeses: [], spools: [], waters: [], robots: [], rafts: [], dogs: [], owls: [], hogs: [], hints: [], key: null, door: null, start: { x: 2, y: 5 } });
   }
   set(x, y, v) { if (x >= 0 && y >= 0 && x < this.W && y < this.H) this.t[y * this.W + x] = v; return this; }
   box(x, y, w, h, v = SOLID) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, v); return this; }
@@ -54,7 +54,7 @@ class World {
     this.saws = b.saws.map(s => ({ ax: c(s.x + .5), ay: c(s.y + .5), bx: c((s.x2 ?? s.x) + .5), by: c((s.y2 ?? s.y) + .5), r: (s.r || .75) * T, T: s.T || 3, ph: s.ph || 0, x: c(s.x), y: c(s.y) }));
     this.crates = b.crates.map(k => { const w = c(k.w || 1.5), h = c(k.h || k.w || 1.5); return { kind: 'crate', x0: c(k.x), y0: c(k.y + 1) - h, x: c(k.x), y: c(k.y + 1) - h, w, h, need: k.need || 2, wt: k.wt || 2, on: null, vy: 0, vx: 0, dx: 0, dy: 0, push: 0, dead: 0 }; });
     this.gates = b.gates.map(k => ({ kind: 'gate', x: c(k.x), y0: c(k.y), y: c(k.y), w: c(k.w || 1), h: c(k.h), ch: k.ch, keep: k.keep, T: k.T, Tc: k.Tc, open: 0, want: false, dx: 0, dy: 0, vx: 0, vy: 0 }));
-    this.buttons = b.buttons.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w || 1), need: k.need || 1, gate: k.gate, ch: k.ch, who: k.who, crate: !!k.crate, mouse: !!k.mouse, time: k.time || 0, left: 0, latch: k.latch !== false && !k.time, on: false, count: 0, press: 0 }));
+    this.buttons = b.buttons.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w || 1), need: k.need || 1, gate: k.gate, ch: k.ch, who: k.who, crate: !!k.crate, mouse: !!k.mouse, dog: !!k.dog, hog: !!k.hog, time: k.time || 0, left: 0, latch: k.latch !== false && !k.time, on: false, count: 0, press: 0 }));
     this.springs = b.springs.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w || 2), v: k.v || 1150, a: 0 }));
     this.crumbles = b.crumbles.map(k => ({ kind: 'crumble', x: c(k.x), y: c(k.y), w: c(k.w || 2), h: 22, t: 0, st: 0, dx: 0, dy: 0, vx: 0, vy: 0 }));
     this.winds = b.winds.map(k => ({ x: c(k.x), y: c(k.y), w: c(k.w), h: c(k.h), v: k.v || 380, ch: k.ch, on: !k.ch }));
@@ -67,8 +67,9 @@ class World {
     for (let i = 0; i < 4; i++) this.cats.push({ id: i, kind: 'cat', x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, hw: P.HW, hh: P.HH, ground: null, gvx: 0, ice: false,
       coyote: 0, buf: 0, state: 'alive', t: 0, inv: 0, face: 1, grip: false, hang: false, hangT: 0, taut: false, pushing: null, pushDir: 0, w: 1, tvx: 0, fmax: 0,
       stay: false, dir: 0, up: false, down: false, prevU: false, ptr: 0, lastJ: -1, stuck: 0, sx: 0, sy: 0, wait: false, land: 0, airT: 0, bot: false, drop: 0, wall: 0, windy: false });
+    this.rope = P.ROPE; // клубок меняет длину всех трёх верёвок
     this.ropes = [];
-    for (let i = 0; i < 3; i++) this.ropes.push({ a: i, b: i + 1, len: P.ROPE, pts: [], ax: 0, ay: 0, bx: 0, by: 0, L: 0, taut: false, lam: 0, tension: 0, climb: 0 });
+    for (let i = 0; i < 3; i++) this.ropes.push({ a: i, b: i + 1, len: this.rope, pts: [], ax: 0, ay: 0, bx: 0, by: 0, L: 0, taut: false, lam: 0, tension: 0, climb: 0 });
     // Кто кем управляет: недостающих игроков заменяют боты
     const own = { 1: [0, 0, 0, 0], 2: [0, 0, 1, 1], 3: [0, 1, 2, 2], 4: [0, 1, 2, 3] }[players];
     this.players = [];
@@ -99,7 +100,7 @@ class World {
     this.resetMech();
   }
   toCheckpoint() { this.placeAll(); this.emit('respawn', {}); }
-  resetRope(r) { const a = this.cats[r.a], b = this.cats[r.b]; r.pts = []; r.ax = a.x; r.ay = a.y; r.bx = b.x; r.by = b.y; r.len = P.ROPE; r.taut = false; r.reset = true; }
+  resetRope(r) { const a = this.cats[r.a], b = this.cats[r.b]; r.pts = []; r.ax = a.x; r.ay = a.y; r.bx = b.x; r.by = b.y; r.len = this.rope; r.taut = false; r.reset = true; }
 
   // ---------- движение с коллизиями ----------
   boxes() { const o = []; for (const g of this.gates) if (g.open < .6) o.push(g); for (const k of this.crates) if (!k.dead) o.push(k); for (const k of this.blocks) if (k.on) o.push(k); return o; }
@@ -373,23 +374,23 @@ class World {
         if (c.up && roof && out && c.vx * out < 170) c.vx = out * 170;
         const hopUp = c.up && !roof && (sup.r.L < 50 || (sup.r.pts.length && sup.l < 30));
         if (hopUp) { // верёвка выбрана до конца: запрыгиваем к соседу
-          c.vy = -Math.sqrt(2 * this.g * 58); c.vx += sgn(sup.dx) * 60; sup.r.len = P.ROPE; sup.r.used = 0; c.hangT = -.25; c.vault = .7; c.vcat = this.cats[sup.r.a === c.id ? sup.r.b : sup.r.a]; this.emit('mantle', { x: c.x, y: c.y });
+          c.vy = -Math.sqrt(2 * this.g * 58); c.vx += sgn(sup.dx) * 60; sup.r.len = this.rope; sup.r.used = 0; c.hangT = -.25; c.vault = .7; c.vcat = this.cats[sup.r.a === c.id ? sup.r.b : sup.r.a]; this.emit('mantle', { x: c.x, y: c.y });
         } else if (c.up && c.vy > -420 && sup.l > 24 && sup.r.len > P.MINROPE) { sup.r.len = Math.min(sup.r.len, Math.max(P.MINROPE, sup.r.L - 14, sup.r.len - P.CLIMB * dt)); sup.r.climb = P.CLIMB; sup.r.used = .25; }
-        else if (c.down) { sup.r.len = Math.min(P.ROPE, sup.r.len + 210 * dt); sup.r.used = .25; }
+        else if (c.down) { sup.r.len = Math.min(this.rope, sup.r.len + 210 * dt); sup.r.used = .25; }
         else sup.r.used = .1;
       }
     }
-    for (const r of this.ropes) { if (r.used > 0) { r.used -= dt; continue; } if (r.len > P.ROPE) r.len = Math.max(P.ROPE, r.len - 300 * dt);
+    for (const r of this.ropes) { if (r.used > 0) { r.used -= dt; continue; } if (r.len > this.rope) r.len = Math.max(this.rope, r.len - 300 * dt);
       // страховка: верёвку зажало препятствием надолго — забираем отставшего в пузырь
       if (this.ropeOn(r) && r.L > r.len + 60) { r.bad = (r.bad || 0) + dt; if (r.bad > .8) { r.bad = 0; const a = this.cats[r.a], b = this.cats[r.b], worst = a.bot !== b.bot ? (a.bot ? a : b) : (!a.ground !== !b.ground ? (a.ground ? b : a) : a.y > b.y ? a : b); this.toBubble(worst); } } else r.bad = 0;
-      if (r.len < P.ROPE) r.len = Math.min(P.ROPE, r.len + 260 * dt); }
+      if (r.len < this.rope) r.len = Math.min(this.rope, r.len + 260 * dt); }
   }
 
   // ---------- объекты ----------
   stepObjects(dt) {
     const t = this.time;
     for (const m of this.movers) {
-      if (m.ch || m.sc) continue; // их двигает stepMech
+      if (m.ch || m.sc || m.robot || m.raft) continue; // их двигают stepMech и stepBeasts
       const k = clamp(.5 - .72 * Math.cos((t / m.T + m.ph) * Math.PI * 2), 0, 1); // пауза на концах пути
       const nx = m.ax + (m.bx - m.ax) * k, ny = m.ay + (m.by - m.ay) * k;
       m.dx = nx - m.x; m.dy = ny - m.y; m.vx = m.dx / dt; m.vy = m.dy / dt;
@@ -409,8 +410,8 @@ class World {
     for (const k of this.crates) this.stepCrate(k, dt);
     for (const b of this.buttons) {
       let n = 0;
-      for (const c of this.cats) if (!b.crate && !b.mouse && c.state === 'alive' && c.ground && (b.who === undefined || c.id === b.who) && c.x > b.x - 6 && c.x < b.x + b.w + 6 && Math.abs(c.y + c.hh - b.y) < 44) n++;
-      if (b.mouse) n = this.miceOn(b); else if (b.who === undefined) for (const k of this.crates) if (!k.dead && k.x + k.w > b.x + 8 && k.x < b.x + b.w - 8 && Math.abs(k.y + k.h - b.y) < 6) n += b.need;
+      for (const c of this.cats) if (!b.crate && !b.mouse && !b.dog && !b.hog && c.state === 'alive' && c.ground && (b.who === undefined || c.id === b.who) && c.x > b.x - 6 && c.x < b.x + b.w + 6 && Math.abs(c.y + c.hh - b.y) < 44) n++;
+      if (b.mouse) n = this.miceOn(b); else if (b.dog) n = this.beastsOn(b, this.dogs); else if (b.hog) n = this.beastsOn(b, this.hogs); else if (b.who === undefined) for (const k of this.crates) if (!k.dead && k.x + k.w > b.x + 8 && k.x < b.x + b.w - 8 && Math.abs(k.y + k.h - b.y) < 6) n += b.need;
       b.count = Math.min(n, b.need);
       if (n >= b.need) b.left = b.time; else if (b.left > 0) b.left = Math.max(0, b.left - dt);
       const on = n >= b.need || (b.latch && b.on) || b.left > 0;
@@ -435,7 +436,7 @@ class World {
     k.vy = Math.min(900, k.vy + this.g * dt);
     const sv = this._boxes; this._boxes = sv.filter(b => b !== k);
     const hy = this.moveY(body, k.vy * dt); k.on = hy ? hy.box || null : null;
-    if (hy) { if (k.vy > 260) this.emit('thud', { x: body.x, y: body.y + body.hh }); k.vy = 0; }
+    if (this.float(k, body, dt)) k.on = null; else if (hy) { if (k.vy > 260) this.emit('thud', { x: body.x, y: body.y + body.hh }); k.vy = 0; }
     this._boxes = sv;
     k.x = body.x - body.hw; k.y = body.y - body.hh; k.dx = k.x - ox; k.dy = k.y - oy;
     for (const c of this.cats) if (c.state === 'alive' && c.ground === k) { c.x += k.dx; c.y += k.dy; }
@@ -457,13 +458,14 @@ class World {
     }
     for (const s of this.saws) if (hyp(s.x - c.x, s.y - c.y) < s.r + 11) return this.kill(c, 'saw');
     if (this.beams.length && this.beamHit(c.x, c.y, 15)) return this.kill(c, 'beam');
+    if (this.wet(c)) return;
     for (const m of this.moths) if (!m.dead && hyp(m.x - c.x, m.y - c.y) < 27) return this.kill(c, 'moth');
   }
   kill(c, why) {
     if (c.state !== 'alive' || c.inv > 0) return;
     c.state = 'dead'; c.sit = false; c.t = .55; c.vx = c.vy = 0; c.ground = null;
     if (!c.bot) {
-      const p = this.players.find(p => this.cats[p.active] === c), tr = p.trail; let i = tr.length - 1; while (i > 0 && !tr[i].g) i--;
+      const p = this.players.find(p => this.cats[p.active] === c), tr = p ? p.trail : []; let i = tr.length - 1; while (i > 0 && !tr[i].g) i--; // хозяин мог смениться в этом же кадре
       tr.length = Math.max(0, i + 1); if (i >= 0 && tr[i]) tr[i].j = false;
       this.deaths++; this.score = Math.max(0, this.score - 50); this.combo = 0; }
     this.emit('death', { cat: c.id, x: c.x, y: Math.min(c.y, this.H * T - 10), why, bot: c.bot });
@@ -486,7 +488,7 @@ class World {
           c.ptr = Math.max(0, pl.trail.length - 1); c.lastJ = pl.trail.length;
           for (const r of this.ropes) if (r.a === c.id || r.b === c.id) {
             this.resetRope(r); const o = this.cats[r.a === c.id ? r.b : r.a], d2 = hyp(o.x - c.x, o.y - c.y);
-            if (o.state === 'alive' && d2 > P.ROPE) { if (o.bot && d2 > P.ROPE + 40) this.toBubble(o); else r.len = d2; } // далёкий бот летит следом, живого игрока верёвка подтянет плавно
+            if (o.state === 'alive' && d2 > this.rope) { if (o.bot && pl.cats.includes(o.id) && d2 > this.rope + 40) this.toBubble(o); else r.len = d2; } // далёкий бот летит следом, живого игрока верёвка подтянет плавно
           }
           this.emit('pop', { x: c.x, y: c.y, cat: c.id });
         }
@@ -527,7 +529,7 @@ class World {
           k.used = true; this.doorOpen = true; this.homing = true; for (const p of this.players) p.hold = false; for (const q of this.cats) q.sit = false; this.emit('door', { x: this.door.x, y: this.door.y }); }
       }
     }
-    for (const c of alive) for (const f of this.checks) if (!f.on && Math.abs(c.x - f.x) < 34 && Math.abs(c.y + c.hh - f.y) < 70) { this.checks.forEach(o => o.cur = false); f.on = f.cur = true; this.cp = { x: f.x, y: f.y }; this.cpPhase = this.phase; if (this.cheeses) for (const q of this.cheeses) if (q.hx < f.x && q.st === 'held') { this.emit('pop', { x: q.x, y: q.y - 12 }); this.cheeseHome(q); } /* сыр из пройденной комнаты дальше флажка не уносят */ this.emit('check', { x: f.x, y: f.y }); }
+    for (const c of alive) for (const f of this.checks) if (!f.on && Math.abs(c.x - f.x) < 34 && Math.abs(c.y + c.hh - f.y) < 70) { this.checks.forEach(o => o.cur = false); f.on = f.cur = true; this.cp = { x: f.x, y: f.y }; this.cpPhase = this.phase; this.cpRope = this.rope; if (this.cheeses) for (const q of this.cheeses) if (q.hx < f.x && q.st === 'held') { this.emit('pop', { x: q.x, y: q.y - 12 }); this.cheeseHome(q); } /* сыр из пройденной комнаты дальше флажка не уносят */ this.emit('check', { x: f.x, y: f.y }); }
     if (this.doorOpen) for (const c of alive) if (c.ground && Math.abs(c.x - this.door.x) < 18 && Math.abs(c.y + c.hh - this.door.y) < 12) { c.state = 'home'; this.emit('home', { x: c.x, y: c.y, cat: c.id }); }
   }
   finish() {
@@ -568,6 +570,10 @@ class World {
     if (l && hyp(this.tx(l) - a.x, this.ty(l) - a.y) < 8 && !(g && g.kind !== 'cat' && !a.recG)) return;
     if (g && g.kind !== 'cat') for (let i = 0; i < tr.length - 12; i++) { const q = tr[i]; if (q.g && q.ref === ref && hyp(this.tx(q) - a.x, this.ty(q) - a.y) < 24) { // петлю в следе вырезаем
       tr.length = i + 1; for (const k of p.cats) { const c = this.cats[k]; c.ptr = Math.min(c.ptr, i); c.lastJ = Math.min(c.lastJ, i - 1); } break; } }
+    if (a.hang && a.hangT > .3) a.hung = true;
+    if (a.hung) { let i = tr.length - 1; while (i > 0 && !tr[i].g) i--; const q = tr[i]; // повисел в пропасти и вылез, откуда прыгал: прыжок из следа убираем, чтобы боты не прыгали следом
+      if (q && q.g && Math.abs(this.tx(q) - a.x) < 125 && a.y < this.ty(q) + 14) { a.hung = false; if (tr.slice(i).some(k => !k.g && this.ty(k) > this.ty(q) + 60)) { while (i > 0 && tr[i].j) i--; tr.length = i + 1; tr[i].j = false; for (const c of this.cats) if (c.id === a.id || c.bot || p.cats.includes(c.id)) { c.ptr = Math.min(c.ptr, i); c.lastJ = Math.min(c.lastJ, i - 1); } } }
+      else if (g && g.kind !== 'cat') a.hung = false; }
     const firm = !!g && g.kind !== 'cat'; push(a.x, a.y, ref, firm, false); a.recG = firm; // голова соседа — не земля, вести туда ботов нельзя
   }
   groundBelow(x, y, n) { const tx = Math.floor(x / T); let ty = Math.floor(y / T); for (let i = 0; i <= n; i++) { const t = this.tile(tx, ty + i); if (t === SOLID || t === ICE || t === ONEWAY) return true; if (t === SPIKE) return false; if (this.blocks.some(k => k.on && x > k.x && x < k.x + k.w && Math.floor(k.y / T) === ty + i)) return true; } return false; }
@@ -585,6 +591,7 @@ class World {
     return 9;
   }
   botInput(c, k, p, lead, dt) {
+    if (c !== lead && c.ground && this.owls.length && this.owlFear(c)) { c.fear = (c.fear || 0) + dt; if (c.fear > 4 && lead.ground && lead.state === 'alive' && !this.tethered(c) && !this.owlFear(lead)) { c.fear = 0; this.toBubble(c); } c.stuck = 0; c.wait = true; c.nudge = 0; return { l: 0, r: 0, u: 0, d: 1 }; } c.fear = 0; // сова смотрит — замереть, а если она никогда не моргает — улететь к ведущему
     const j0 = c.lastJ, o = this.botPlan(c, k, p, lead, dt);
     if (c === lead || !c.ground || o.d || c.state !== 'alive' || !(this.saws.some(s => Math.abs(s.x - c.x) < 330 && Math.abs(s.y - c.y) < 330) || this.moths.some(m => !m.dead && Math.abs(m.x - c.x) < 260 && Math.abs(m.y - c.y) < 260) || this.beams.some(b => b.on && Math.abs(clamp(c.x, Math.min(b.x, b.x + b.dx * b.len), Math.max(b.x, b.x + b.dx * b.len)) - c.x) < 260))) return o;
     const d = o.r - o.l; if (this.hitTime(c, d, o.u) === 9) return o;
@@ -615,7 +622,7 @@ class World {
     if (c !== lead && lead.pushing && c.ground && Math.abs(lead.y - c.y) < 60) { const b = lead.pushing, side = (lead.pushDir > 0 ? b.x - c.hw : b.x + b.w + c.hw) - lead.pushDir * (c.bot ? k * 27 : -14), dx = side - c.x; if (dx * lead.pushDir > -60) { if (Math.abs(dx) > 5) go(dx); if (Math.abs(dx) < 16) { c.botPush = b; c.pushDir = lead.pushDir; c.face = lead.pushDir; } c.stuck = 0; return o; } } // толкают гуськом
     const tr = p.trail, end = tr.length - 1;
     const onBtn = this.buttons.some(b => !b.on && lead.ground && lead.x > b.x - 6 && lead.x < b.x + b.w + 6 && Math.abs(lead.y + lead.hh - b.y) < 44);
-    const gap = this.homing ? 0 : k * (onBtn ? 14 : lead.ground && lead.ground.kind === 'mover' ? 28 : 44);
+    const gap = this.homing ? 0 : k * (onBtn ? 14 : lead.ground && lead.ground.robot ? 18 : lead.ground && lead.ground.kind === 'mover' ? 28 : 44);
     if (end < 1) { const dx = (this.homing ? this.door.x : lead.x) - c.x; if (Math.abs(dx) > gap + 6 && (this.groundBelow(c.x + sgn(dx) * 34, c.y, 4) || !c.ground)) go(dx); return o; }
     // продвинуться по следу
     c.ptr = Math.min(c.ptr, end); let q = c.ptr;
@@ -647,7 +654,7 @@ class World {
     const rest = (end - q) * 8;
     c.boost = rest > gap + 24 ? 1.3 : 1;
     if (rest <= gap || q >= end) {
-      if (c !== lead && lead.ground && !this.homing && hyp(lead.x - c.x, lead.y - c.y) > gap + 130) { c.stuck += dt; if (c.stuck > 3) this.giveUp(c); } else c.stuck = 0; // след кончился, а ведущий далеко
+      if (c !== lead && lead.ground && !this.homing && (hyp(lead.x - c.x, lead.y - c.y) > gap + 130 || Math.abs(lead.y - c.y) > 90)) { c.stuck += dt; if (c.stuck > 3) this.giveUp(c); } else c.stuck = 0; // след кончился, а ведущий далеко
       if (this.homing) { const dx = this.door.x - c.x; if (Math.abs(dx) > 6) go(dx); return o; }
       if (lead.ground && hyp(lead.x - c.x, lead.y - c.y) > gap + 60 && Math.abs(lead.y - c.y) < 30 && this.groundBelow(c.x + sgn(lead.x - c.x) * 34, c.y, 3)) go(lead.x - c.x);
       else for (const n of this.cats) if (n !== c && n.state === 'alive' && n.ground && !onBtn && Math.abs(n.y - c.y) < 8 && Math.abs(n.x - c.x) < 38) { const s = sgn(c.x - n.x) || (c.id > n.id ? 1 : -1); if (this.groundBelow(c.x + s * 24, c.y, 1)) c.nudge = s * 45; }

@@ -1,5 +1,5 @@
 // Когда и почему верёвка растянута: сводка по эпизодам
-require('../js/core.js'); require('../js/mech.js'); require('../js/mice.js'); require('../js/levels.js'); require('../js/levels2.js'); require('../js/levels3.js');
+require('../js/core.js'); require('../js/mech.js'); require('../js/mice.js'); require('../js/beasts.js'); require('../js/levels.js'); require('../js/levels2.js'); require('../js/levels3.js'); require('../js/levels4.js');
 const pl = +process.argv[2] || 1; let s = 7 + pl; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; const eps = [];
 for (const def of LEVELS) for (let run = 0; run < 3; run++) {
   const w = new Core.World(def, pl), inp = Array.from({ length: pl }, () => ({})), cur = {};
