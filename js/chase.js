@@ -6,7 +6,7 @@ const { T, P, World, clamp } = G.Core, c = v => v * T, W = World.prototype, sg =
 
 W.initChase = function (b) {
   const src = o => { if (o.ch) (this.src[o.ch] ||= []).push(o); return o; };
-  this.dark = !!b.dark; this.airy = b.airy; this.g0 = this.g;
+  this.dark = !!b.dark; this.airy = b.airy; this.backLift = b.backLift || 1; this.g0 = this.g;
   // великан: x — край пасти; отрезок погони начинается, когда кот пробежал from, и кончается в to
   this.giant = b.giant ? { x: c(b.giant.x), hx: c(b.giant.x), y: c(b.giant.y), legs: b.giant.legs.map(l => ({ from: c(l.from), to: c(l.to), v: c(l.v), y: c(l.y), calm: !!l.calm })), leg: 0, st: 'sleep', t: 0, v: 0, off: false } : null;
   this.plugs = b.plugs.map(k => src({ x: c(k.x), y: c(k.y), ch: k.ch, k: 0, on: false }));

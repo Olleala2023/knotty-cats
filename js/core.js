@@ -231,7 +231,7 @@ class World {
       if (c.grip && c.ground && c.oneway) { c.drop = .22; c.ground = null; c.buf = 0; c.coyote = 0; c.w = 1; }
       else {
         c.jumped = { x: c.x, y: c.y, ref: c.ground && c.ground.kind && c.ground.kind !== 'cat' ? c.ground : null };
-        c.vy = -this.jumpV + (c.ground && c.ground.kind === 'cat' ? Math.min(0, c.ground.vy * .6) : 0) + (c.ground && c.ground.vy < 0 && c.ground.kind === 'mover' ? c.ground.vy * .5 : 0);
+        c.vy = -this.jumpV * (c.ground && c.ground.kind === 'cat' && c.ground.grip ? this.backLift : 1) + (c.ground && c.ground.kind === 'cat' ? Math.min(0, c.ground.vy * .6) : 0) + (c.ground && c.ground.vy < 0 && c.ground.kind === 'mover' ? c.ground.vy * .5 : 0);
         if (!c.cart) c.vx += c.gvx * .6; c.ground = null; c.coyote = 0; c.buf = 0; c.grip = false; c.w = 1; c.cut = true; c.airT = 0;
         this.emit('jump', { cat: c.id, x: c.x, y: c.y + c.hh });
       }
@@ -484,7 +484,8 @@ class World {
         if (!alive.length && !this.homing) continue;
         const pl = this.players.find(p => p.cats.includes(c.id)), lead = this.cats[pl.active];
         const key = o => (o === lead ? 0 : 100) + Math.abs(o.id - c.id);
-        const to = alive.slice().sort((a, b) => key(a) - key(b))[0] || { x: this.door.x, y: this.door.y - c.hh, ground: 1 }; // дверь открыта, а живых нет — пузырь летит к домику
+        const firm = c.t > 3 ? alive.filter(o => o.ground) : []; // свой ведущий всё висит — лететь к тому, кто стоит
+        const to = (firm.length ? firm : alive.slice()).sort((a, b) => key(a) - key(b))[0] || { x: this.door.x, y: this.door.y - c.hh, ground: 1 }; // дверь открыта, а живых нет — пузырь летит к домику
         const dx = to.x - c.x, dy = to.y - 4 - c.y, d = hyp(dx, dy), v = Math.min(d, (420 + c.t * 500) * dt);
         if (d > .5) { c.x += dx / d * v; c.y += dy / d * v; }
         if (d < 12 && to.ground && !this.nearHazard(to)) {
@@ -561,7 +562,7 @@ class World {
   meow(pid) {
     const p = this.players[pid], a = this.cats[p.active]; if (p.meow > 0 || a.state !== 'alive') return;
     p.meow = 3; p.hold = false; for (const i of p.cats) this.cats[i].sit = false; this.emit('meow', { cat: a.id, x: a.x, y: a.y });
-    for (const i of p.cats) { const c = this.cats[i]; if (i !== p.active && c.state === 'alive' && hyp(c.x - a.x, c.y - a.y) > 90) this.toBubble(c); }
+    for (const i of p.cats) { const c = this.cats[i]; if (i !== p.active && c.state === 'alive' && (hyp(c.x - a.x, c.y - a.y) > 90 || c.y > a.y + (c.ground ? 40 : 8))) this.toBubble(c); } // подпрыгнул под полкой — ещё не «рядом»
   }
 
   // ---------- боты: идут по следу ведущего ----------
