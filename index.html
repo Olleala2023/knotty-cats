@@ -16,6 +16,7 @@
   <header>
     <h1>Котосвязка</h1>
     <p>Четыре кота на одной верёвке. Прыгайте, висите, вытягивайте друг друга и несите ключ домой.</p>
+    <p id="caught">Котов можно таскать, подбрасывать и гладить. Щёлкните по небу — упадёт рыбка.</p>
   </header>
   <section id="panel">
     <div id="top">
@@ -23,11 +24,11 @@
       <div id="players" role="group" aria-label="Сколько игроков">
         <button data-n="1" aria-pressed="true">Один игрок</button><button data-n="2" aria-pressed="false">Двое</button><button data-n="3" aria-pressed="false">Трое</button><button data-n="4" aria-pressed="false">Четверо</button>
       </div>
-      <button class="mute">Звук включён</button>
+      <div id="snd"><button class="tune" aria-label="Другая мелодия" title="Другая мелодия (N)">♪</button><button class="mute">Звук включён</button></div>
     </div>
     <div id="levels"></div>
     <p id="keys" class="keys"></p>
-    <p class="note">Свободными котами управляют боты: они идут следом и держат того, кто сорвался. Геймпады подключаются сами.</p>
+    <p class="note">Свободными котами управляют боты: они идут следом и держат того, кто сорвался. Геймпады подключаются сами. <span class="now"></span></p>
   </section>
 </main>
 
@@ -46,7 +47,7 @@
 <p id="help" class="keys"></p>
 <div id="touch"><div><button data-k="l" aria-label="Влево">◀</button><button data-k="r" aria-label="Вправо">▶</button></div><div class="mid"><button data-k="switchCat">Кот</button><button data-k="toggleHold">Стоять</button><button data-k="meow">Мяу</button></div><div><button data-k="d" aria-label="Вцепиться">▼</button><button data-k="u" aria-label="Прыжок">▲</button></div></div>
 
-<div id="pause" class="modal" role="dialog" aria-label="Пауза"><div class="box"><h2>Пауза</h2><p id="lvl"></p><button id="resume" class="main">Продолжить</button><button id="retry">К последнему флажку</button><button id="again">Начать уровень заново</button><button class="mute">Звук включён</button><button id="quit">Выйти в меню</button></div></div>
+<div id="pause" class="modal" role="dialog" aria-label="Пауза"><div class="box"><h2>Пауза</h2><p id="lvl"></p><button id="resume" class="main">Продолжить</button><button id="retry">К последнему флажку</button><button id="again">Начать уровень заново</button><div class="two"><button class="mute">Звук включён</button><button class="tune">Другая мелодия</button></div><p class="now"></p><button id="quit">Выйти в меню</button></div></div>
 <div id="win" class="modal" role="dialog" aria-label="Уровень пройден"><div class="box"><div id="stars"></div><h2 id="wtitle"></h2><p class="sum"><strong id="total"></strong><span id="rec"></span></p><table><tbody id="rows"></tbody></table><button id="next" class="main"></button><div class="two"><button id="wagain">Ещё раз</button><button id="wmenu">В меню</button></div></div></div>
 
 <script src="js/core.js"></script>
@@ -65,7 +66,9 @@
 <script src="js/viewmice.js"></script>
 <script src="js/viewbeasts.js"></script>
 <script src="js/viewchase.js"></script>
+<script src="js/tunes.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/toy.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

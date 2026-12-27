@@ -17,6 +17,12 @@ kbd{font:700 14px/1 "Balsamiq Sans","Trebuchet MS",sans-serif;display:inline-blo
 #menu header{text-align:center;padding:clamp(16px,4vh,44px) 20px 0;color:#fff}
 h1{margin:0;font-size:clamp(46px,8.500vw,104px);line-height:1;color:#fff;-webkit-text-stroke:clamp(8px,1.4vw,16px) var(--ink);paint-order:stroke fill}
 #menu header p{margin:12px auto 0;max-width:34em;font-size:18px;text-shadow:0 2px 8px #3a2140cc,0 0 3px #3a2140}
+#menu header{pointer-events:none}
+#menu[data-hand=near]{cursor:grab}
+#menu[data-hand=hold],#menu[data-hand=hold] *{cursor:grabbing}
+#menu #caught{margin-top:6px;max-width:none;font-size:16px}
+#snd{display:flex;gap:8px}
+.now:empty{display:none}
 #panel{flex:none;margin-top:auto;padding:16px max(16px,calc((100% - 1240px)/2)) 14px;background:var(--paper);border-top:4px solid var(--ink)}
 #top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:16px}
 #players{display:flex;flex-wrap:wrap;gap:8px}
@@ -69,7 +75,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}
 th{font-weight:400;text-align:left}td{font-weight:700;text-align:right;padding:4px 0 4px 8px}td:last-child{font-weight:400;font-size:14px;width:38%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:1000px){#levels,#levels.many{grid-template-columns:repeat(3,minmax(0,1fr))}#keychip{display:none}}
-@media(min-width:1101px) and (max-width:1420px){#top button{padding-left:10px;padding-right:10px;font-size:15px}#sets,#players{gap:6px}}
+@media(min-width:1101px){#top button{padding-left:10px;padding-right:10px;font-size:15px}#sets,#players{gap:6px}}
 @media(max-width:600px){#sets{flex-wrap:wrap}#levels,#levels.many{grid-template-columns:repeat(2,minmax(0,1fr))}#panel{margin-top:44vh}#whochip{display:none}.chip{padding:0 10px}}
 @media(pointer:coarse){[data-mode=play] #help{display:none}[data-mode=play] #touch{display:flex}#touch{position:fixed;inset:auto 12px 14px;justify-content:space-between;align-items:flex-end;gap:8px;touch-action:none}#touch div{display:flex;gap:8px}#touch button{min-width:62px;min-height:62px;font-size:22px;padding:0;opacity:.88;touch-action:none}#touch .mid{flex-wrap:wrap;justify-content:center}#touch .mid button{min-width:58px;min-height:44px;font-size:14px;padding:0 6px}}
 @media(prefers-reduced-motion:reduce){#hintbtn.call{animation:none;background:var(--sun)}#toast.go{animation-timing-function:steps(1)}button{transition:none}}

@@ -47,6 +47,7 @@ class View {
       case 'moth': this.puff(e.x, e.y, 20, { v: 160, r: 5, c: ['#c79bff', '#8a62d6', '#ffe3ff'], life: .8 }); break;
       case 'thud': this.shake = 4; this.puff(e.x, e.y, 10, { w: 70, v: 70, g: 0, r: 6 }); break;
       case 'meow': cs[e.cat].meow = .7; this.puff(e.x, e.y - 30, 7, { v: 120, k: 'ring', g: 0, r: 8, c: '#fff' }); break;
+      case 'pet': cs[e.cat].happy = 1.3; cs[e.cat].sv = 5; this.puff(e.x, e.y - 22, 9, { v: 120, k: 'heart', r: 6, g: -70, c: ['#ff7fa3', '#ffb3c8', '#ffe27a'], life: 1 }); break;
       case 'switch': this.puff(e.x, e.y - 20, 9, { v: 110, k: 'star', r: 4, c: [A.CATS[e.cat].scarf, '#fff'] }); cs[e.cat].sv = 4; break;
       case 'win': cs.forEach(c => c.happy = 99); break;
       default: this.mechEvent(e); this.miceEvent(e); this.beastEvent(e); this.chaseEvent(e);
@@ -62,7 +63,7 @@ class View {
       const rot = c.hang && c.sup ? clamp(c.sup.dx * .75 * Math.sign(-c.sup.dy || 1), -.7, .7) + c.vx * .0004 : c.ground ? 0 : clamp(c.vx * c.vy * .0000012, -.25, .25);
       s.rot += (rot - s.rot) * Math.min(1, dt * 11); s.tail += (clamp(-c.vy * .022, -12, 16) - s.tail) * Math.min(1, dt * 9);
       if ((s.blink -= dt) < -.12) s.blink = 1.5 + Math.random() * 3.5; if (s.happy > 0) s.happy -= dt; if (s.meow > 0) s.meow -= dt;
-      const tx = clamp((c.vx || c.face * 60) / 200, -1, 1) * Math.sign(s.face || 1), ty = clamp(c.vy / 400, -1, 1); s.lx += (tx - s.lx) * Math.min(1, dt * 8); s.ly += (ty - s.ly) * Math.min(1, dt * 8);
+      const eye = this.eye, tx = clamp(eye ? (eye.x - c.x) / 130 : (c.vx || c.face * 60) / 200, -1, 1) * Math.sign(s.face || 1), ty = clamp(eye ? (eye.y - c.y) / 130 : c.vy / 400, -1, 1); s.lx += (tx - s.lx) * Math.min(1, dt * 8); s.ly += (ty - s.ly) * Math.min(1, dt * 8);
       if (c.state === 'home') s.fade = Math.max(0, s.fade - dt * 3); else s.fade = 1;
       if (c.ground && c.grip && Math.abs(c.vx - c.gvx) > 40 && Math.random() < .4) this.puff(c.x, c.y + c.hh, 1, { v: 40, r: 4 });
     });
