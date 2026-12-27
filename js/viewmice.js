@@ -24,7 +24,7 @@ V.mouseArt = function (g, o) { // смотрит вправо, лапками н
 };
 V.drawMice = function (g) {
   const w = this.world, t = this.t; if (!w.mice || this.menu) return;
-  for (const q of w.cheeses) { if (!this.on(q.x, q.y)) continue; if (q.st === 'eaten') continue; if (q.st === 'home') { const gl = g.createRadialGradient(q.x, q.y - 14, 4, q.x, q.y - 14, 46); gl.addColorStop(0, 'rgba(255,232,120,.6)'); gl.addColorStop(1, 'rgba(255,232,120,0)'); g.fillStyle = gl; blob(g, q.x, q.y - 14, 46); this.cheese(g, q.x, q.y - 3 - Math.abs(Math.sin(t * 2.4)) * 4, 1); }
+  for (const q of w.cheeses) { if (!this.on(q.x, q.y)) continue; if (q.st === 'eaten' || q.lamp) continue; if (q.st === 'home') { const gl = g.createRadialGradient(q.x, q.y - 14, 4, q.x, q.y - 14, 46); gl.addColorStop(0, 'rgba(255,232,120,.6)'); gl.addColorStop(1, 'rgba(255,232,120,0)'); g.fillStyle = gl; blob(g, q.x, q.y - 14, 46); this.cheese(g, q.x, q.y - 3 - Math.abs(Math.sin(t * 2.4)) * 4, 1); }
     else if (q.st === 'floor') { this.cheese(g, q.x, q.y, 1, clamp(q.left / q.eat, 0, 1)); g.strokeStyle = 'rgba(255,238,150,.75)'; g.lineWidth = 2.6; g.lineCap = 'round'; for (const k of [-10, 0, 10]) { g.beginPath(); for (let i = 0; i < 7; i++) g.lineTo(q.x + k + Math.sin(t * 5 + i * .9 + k) * 3, q.y - 32 - i * 4); g.stroke(); } } }
   w.mice.forEach((m, i) => { if (m.st === 'gone' || !this.on(m.x, m.y, 80)) return; const s = m.king ? 2.05 : 1.12, pf = m.st === 'poof', f = m.keep ? 1 - clamp((3 - m.t) / .5, 0, 1) : m.t / .5; if (pf && f <= 0) return;
     g.save(); g.translate(m.x, m.y + m.hh); if (pf) { g.globalAlpha = f; g.translate(0, -(1 - f) * 46); g.rotate((1 - f) * 5 * m.dir); } else if (m.inv > 0 && Math.sin(t * 28) > .2) g.globalAlpha = .55; g.scale(m.dir * s, s);
@@ -32,7 +32,7 @@ V.drawMice = function (g) {
     if (m.king) { for (let k = 0; k < 3; k++) { g.fillStyle = INK; this.heart(g, m.x + (k - 1) * 24, m.y - 92, 11.5); g.fillStyle = k < m.hp ? '#ff5f7f' : '#8b7a9c'; this.heart(g, m.x + (k - 1) * 24, m.y - 92, 8.5); } }
     else if (m.st === 'run') this.label(g, '!', m.x, m.y - 34, 22, '#ffe27a'); else if (m.st === 'flee') this.label(g, 'ой!', m.x, m.y - 36, 17, '#bfe9ff'); else if (m.st === 'calm') this.label(g, '…', m.x, m.y - 34, 20, '#fff'); });
 };
-V.cheeseFront = function (g) { for (const q of this.world.cheeses || []) if (q.st === 'held') this.cheese(g, q.x, q.y, .74); }; // в зубах — поверх кота
+V.cheeseFront = function (g) { for (const q of this.world.cheeses || []) if (q.st === 'held' && !q.lamp) this.cheese(g, q.x, q.y, .74); }; // в зубах — поверх кота
 V.miceEvent = function (e) {
   if (e.type === 'mouse') this.puff(e.x, e.y, 14, { v: 150, k: 'star', r: 5, c: ['#ffe27a', '#fff', '#ff9db0'], life: .7 }); else if (e.type === 'nom') this.puff(e.x, e.y - 8, 3, { v: 70, g: 420, r: 3, k: 'chip', c: ['#ffd34d', '#e8a42c'], life: .5 });
   else if (e.type === 'cheese') this.puff(e.x, e.y, 12, { v: 130, k: 'star', r: 5, g: 0, c: ['#ffd34d', '#fff'] }); else if (e.type === 'cheeseDrop') this.puff(e.x, e.y, 6, { v: 60, g: 0, r: 5 });

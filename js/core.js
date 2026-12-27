@@ -19,7 +19,7 @@ class LevelBuilder {
   constructor(w, h) {
     this.W = w; this.H = h; this.t = new Uint8Array(w * h);
     Object.assign(this, { fish: [], movers: [], saws: [], crates: [], gates: [], buttons: [], springs: [], crumbles: [],
-      winds: [], moths: [], signs: [], checks: [], scales: [], wheels: [], blocks: [], bells: [], tunes: [], notes: [], beams: [], mice: [], cheeses: [], spools: [], waters: [], robots: [], rafts: [], dogs: [], owls: [], hogs: [], hints: [], key: null, door: null, start: { x: 2, y: 5 } });
+      winds: [], moths: [], signs: [], checks: [], scales: [], wheels: [], blocks: [], bells: [], tunes: [], notes: [], beams: [], mice: [], cheeses: [], spools: [], waters: [], robots: [], rafts: [], dogs: [], owls: [], hogs: [], plugs: [], lamps: [], eyes: [], phantoms: [], ghosts: [], carts: [], arms: [], hints: [], key: null, door: null, start: { x: 2, y: 5 } });
   }
   set(x, y, v) { if (x >= 0 && y >= 0 && x < this.W && y < this.H) this.t[y * this.W + x] = v; return this; }
   box(x, y, w, h, v = SOLID) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) this.set(i, j, v); return this; }
@@ -104,7 +104,7 @@ class World {
 
   // ---------- движение с коллизиями ----------
   boxes() { const o = []; for (const g of this.gates) if (g.open < .6) o.push(g); for (const k of this.crates) if (!k.dead) o.push(k); for (const k of this.blocks) if (k.on) o.push(k); return o; }
-  oneways() { const o = this.movers.slice(); for (const k of this.crumbles) if (k.st < 2) o.push(k); return o; }
+  oneways() { const o = this.movers.slice(); for (const k of this.crumbles) if (k.st < 2) o.push(k); for (const k of this.phantoms) if (k.on) o.push(k); return o; }
 
   moveX(c, dx, self) {
     if (!dx) return null;
@@ -139,7 +139,7 @@ class World {
     if (d > 0 && !(c.drop > 0)) for (const b of this._oneways) {
       if (c.x + c.hw - 2 > b.x && c.x - c.hw + 2 < b.x + b.w && pb <= b.y + 3 && c.y + c.hh > b.y) { c.y = b.y - c.hh; hit = { box: b }; }
     }
-    if (d > 0 && land && !hit && !c.bot) for (const o of this.cats) {
+    if (d > 0 && land && !hit && (!c.bot || c.sit)) for (const o of this.cats) {
       if (o === c || o.state !== 'alive' || o.ground === c || (o.bot && !o.grip)) continue; // на бегущего бота не встать
       const top = o.y - o.hh + 2;
       if (pb <= top + 3 && c.y + c.hh > top && Math.abs(o.x - c.x) < 24) { c.y = top - c.hh; hit = { box: o }; }
@@ -217,20 +217,22 @@ class World {
     c.w = 1;
     if (c.ground) {
       const run = P.RUN * (c.boost || 1); c.boost = 1; // ускорение даёт только бот-логика, на один шаг
-      c.tvx = c.grip ? 0 : dir * run + (c.nudge || 0);
+      c.tvx = c.grip ? 0 : dir * run + (c.nudge || 0) - (this.giant ? this.suck(c) : 0);
+      if (!dir && !c.grip && c.ground.kind === 'cat' && c.ground.grip) c.tvx += clamp((c.ground.x - c.x) * 6, -90, 90); // на спине сидящего кота лапы сами находят середину
       c.fmax = c.ice ? (c.grip ? 2700 : dir ? 850 : 300) : (dir && !c.grip ? 5300 : 3700);
       if (c.grip && !c.ice && Math.abs(c.vx - c.gvx) < 60) { c.w = 0; c.vx = c.gvx; }
     } else {
       const acc = c.hang ? 1000 : 1900;
-      if (dir) { if (c.vx * dir < P.RUN) c.vx = dir * Math.min(P.RUN, c.vx * dir + acc * dt); }
-      else c.vx -= c.vx * (c.hang ? .25 : 2.2) * dt;
+      const vb = c.cart ? c.cart.v : 0, v = c.vx - vb; // над вагонеткой кот летит вместе с ней
+      if (dir) { if (v * dir < P.RUN) c.vx = vb + dir * Math.min(P.RUN, v * dir + acc * dt); }
+      else c.vx -= v * (c.hang ? .25 : 2.2) * dt;
     }
     if (c.buf > 0 && c.coyote > 0) {
       if (c.grip && c.ground && c.oneway) { c.drop = .22; c.ground = null; c.buf = 0; c.coyote = 0; c.w = 1; }
       else {
         c.jumped = { x: c.x, y: c.y, ref: c.ground && c.ground.kind && c.ground.kind !== 'cat' ? c.ground : null };
         c.vy = -this.jumpV + (c.ground && c.ground.kind === 'cat' ? Math.min(0, c.ground.vy * .6) : 0) + (c.ground && c.ground.vy < 0 && c.ground.kind === 'mover' ? c.ground.vy * .5 : 0);
-        c.vx += c.gvx * .6; c.ground = null; c.coyote = 0; c.buf = 0; c.grip = false; c.w = 1; c.cut = true; c.airT = 0;
+        if (!c.cart) c.vx += c.gvx * .6; c.ground = null; c.coyote = 0; c.buf = 0; c.grip = false; c.w = 1; c.cut = true; c.airT = 0;
         this.emit('jump', { cat: c.id, x: c.x, y: c.y + c.hh });
       }
     }
@@ -308,7 +310,7 @@ class World {
       c.vy = 0; c.ice = !!hy.ice; c.airT = 0;
       c.ground = hy.box || { kind: '' };
       c.gvx = hy.box ? (hy.box.vx || 0) : 0;
-      c.oneway = hy.box ? (hy.box.kind === 'mover' && !hy.box.sc) || hy.box.kind === 'crumble' : this.tile(Math.floor(c.x / T), Math.floor((c.y + c.hh + 2) / T)) === ONEWAY;
+      c.oneway = hy.box ? (hy.box.kind === 'mover' && !hy.box.sc) || hy.box.kind === 'crumble' || hy.box.kind === 'phantom' : this.tile(Math.floor(c.x / T), Math.floor((c.y + c.hh + 2) / T)) === ONEWAY;
       if (hy.box && hy.box.kind === 'crumble' && hy.box.st === 0) { hy.box.st = 1; hy.box.t = .95; this.emit('crumble', { x: hy.box.x, y: hy.box.y }); }
     } else { if (hy) c.vy = 0; c.ground = null; c.gvx = 0; c.ice = false; c.airT += dt; }
     if (c.inv > 0) c.inv -= dt;
@@ -375,7 +377,8 @@ class World {
         const hopUp = c.up && !roof && (sup.r.L < 50 || (sup.r.pts.length && sup.l < 30));
         if (hopUp) { // верёвка выбрана до конца: запрыгиваем к соседу
           c.vy = -Math.sqrt(2 * this.g * 58); c.vx += sgn(sup.dx) * 60; sup.r.len = this.rope; sup.r.used = 0; c.hangT = -.25; c.vault = .7; c.vcat = this.cats[sup.r.a === c.id ? sup.r.b : sup.r.a]; this.emit('mantle', { x: c.x, y: c.y });
-        } else if (c.up && c.vy > -420 && sup.l > 24 && sup.r.len > P.MINROPE) { sup.r.len = Math.min(sup.r.len, Math.max(P.MINROPE, sup.r.L - 14, sup.r.len - P.CLIMB * dt)); sup.r.climb = P.CLIMB; sup.r.used = .25; }
+        } else if (c.up && roof && out && (sup.l < 36 ? (c.tuck = .5) : (c.tuck -= dt) > 0)) { sup.r.len = Math.min(this.rope, sup.r.len + 130 * dt); sup.r.used = .25; } // прижало к дну полки: отпустить чуть верёвки, чтобы обогнуть край
+        else if (c.up && c.vy > -420 && sup.l > 24 && sup.r.len > P.MINROPE) { sup.r.len = Math.min(sup.r.len, Math.max(P.MINROPE, sup.r.L - 14, sup.r.len - P.CLIMB * dt)); sup.r.climb = P.CLIMB; sup.r.used = .25; }
         else if (c.down) { sup.r.len = Math.min(this.rope, sup.r.len + 210 * dt); sup.r.used = .25; }
         else sup.r.used = .1;
       }
@@ -390,7 +393,7 @@ class World {
   stepObjects(dt) {
     const t = this.time;
     for (const m of this.movers) {
-      if (m.ch || m.sc || m.robot || m.raft) continue; // их двигают stepMech и stepBeasts
+      if (m.ch || m.sc || m.robot || m.raft || m.cart) continue; // их двигают stepMech, stepBeasts и stepChase
       const k = clamp(.5 - .72 * Math.cos((t / m.T + m.ph) * Math.PI * 2), 0, 1); // пауза на концах пути
       const nx = m.ax + (m.bx - m.ax) * k, ny = m.ay + (m.by - m.ay) * k;
       m.dx = nx - m.x; m.dy = ny - m.y; m.vx = m.dx / dt; m.vy = m.dy / dt;
@@ -448,6 +451,7 @@ class World {
       c.vy = -s.v * Math.sqrt(this.g / P.G); c.ground = null; c.coyote = 0; c.cut = false; s.a = 1; c.sprung = .5; this.emit('spring', { x: c.x, y: s.y, cat: c.id });
     }
     if (c.sprung > 0) c.sprung -= dt;
+    if (this.flood && this.flood.y < c.y - 60) c.inv = 0;
     if (c.y > this.H * T + 90) { c.inv = 0; return this.kill(c, 'fall'); }
     if (c.inv > 0) return;
     const x0 = Math.floor((c.x - 11) / T), x1 = Math.floor((c.x + 11) / T);
@@ -458,7 +462,7 @@ class World {
     }
     for (const s of this.saws) if (hyp(s.x - c.x, s.y - c.y) < s.r + 11) return this.kill(c, 'saw');
     if (this.beams.length && this.beamHit(c.x, c.y, 15)) return this.kill(c, 'beam');
-    if (this.wet(c)) return;
+    if (this.wet(c) || this.touchChase(c)) return;
     for (const m of this.moths) if (!m.dead && hyp(m.x - c.x, m.y - c.y) < 27) return this.kill(c, 'moth');
   }
   kill(c, why) {
@@ -496,7 +500,7 @@ class World {
     }
     if (!alive.length && !this.homing && this.cats.some(c => c.state !== 'home') && this.cats.every(c => c.state !== 'dead')) { this.emit('wipe', {}); this.toCheckpoint(); }
   }
-  nearHazard(c) { return this.saws.some(s => hyp(s.x - c.x, s.y - c.y) < s.r + 40) || !!this.beamHit(c.x, c.y, 34); }
+  nearHazard(c) { return this.saws.some(s => hyp(s.x - c.x, s.y - c.y) < s.r + 40) || !!this.beamHit(c.x, c.y, 34) || this.chaseHazard(c.x, c.y, true); }
 
   // ---------- очки ----------
   addScore(n, x, y, label) {
@@ -582,7 +586,7 @@ class World {
   hazardAt(x, y, t) {
     for (const s of this.saws) { const k = .5 - .5 * Math.cos((t / s.T + s.ph) * Math.PI * 2); if (hyp(s.ax + (s.bx - s.ax) * k - x, s.ay + (s.by - s.ay) * k - y) < s.r + 19) return true; }
     for (const m of this.moths) if (!m.dead) { const a = (t / m.T + m.ph) * Math.PI * 2; if (hyp(m.cx + Math.sin(a) * m.ax - x, m.cy + Math.sin(a * 2) * m.ay - y) < 34) return true; }
-    return this.beams.length > 0 && !!this.beamHit(x, y, 22);
+    return this.beams.length > 0 && !!this.beamHit(x, y, 22) || this.chaseHazard(x, y);
   }
   hitTime(c, dir, jump) {
     const fly = this.jumpV * 2 / this.g, T1 = jump ? fly + .3 : .55; let far = 1e9; if (!jump && dir) for (const k of this._boxes) if (c.y + c.hh > k.y + 2 && c.y - c.hh < k.y + k.h && (k.x + k.w / 2 - c.x) * dir > 0) far = Math.min(far, Math.max(0, (dir > 0 ? k.x - c.x : c.x - k.x - k.w) - c.hw)); // дальше ящика или решётки не уйти
@@ -591,9 +595,10 @@ class World {
     return 9;
   }
   botInput(c, k, p, lead, dt) {
+    if (c !== lead && c.cart && c.cart === lead.cart && c.cart.st !== 'done') return this.cartBot(c, k, lead);
     if (c !== lead && c.ground && this.owls.length && this.owlFear(c)) { c.fear = (c.fear || 0) + dt; if (c.fear > 4 && lead.ground && lead.state === 'alive' && !this.tethered(c) && !this.owlFear(lead)) { c.fear = 0; this.toBubble(c); } c.stuck = 0; c.wait = true; c.nudge = 0; return { l: 0, r: 0, u: 0, d: 1 }; } c.fear = 0; // сова смотрит — замереть, а если она никогда не моргает — улететь к ведущему
     const j0 = c.lastJ, o = this.botPlan(c, k, p, lead, dt);
-    if (c === lead || !c.ground || o.d || c.state !== 'alive' || !(this.saws.some(s => Math.abs(s.x - c.x) < 330 && Math.abs(s.y - c.y) < 330) || this.moths.some(m => !m.dead && Math.abs(m.x - c.x) < 260 && Math.abs(m.y - c.y) < 260) || this.beams.some(b => b.on && Math.abs(clamp(c.x, Math.min(b.x, b.x + b.dx * b.len), Math.max(b.x, b.x + b.dx * b.len)) - c.x) < 260))) return o;
+    if (c === lead || !c.ground || o.d || c.state !== 'alive' || !(this.saws.some(s => Math.abs(s.x - c.x) < 330 && Math.abs(s.y - c.y) < 330) || this.moths.some(m => !m.dead && Math.abs(m.x - c.x) < 260 && Math.abs(m.y - c.y) < 260) || this.beams.some(b => b.on && Math.abs(clamp(c.x, Math.min(b.x, b.x + b.dx * b.len), Math.max(b.x, b.x + b.dx * b.len)) - c.x) < 260) || this.arms.some(a => a.k > .1 && Math.abs(a.x - c.x) < 200))) return o;
     const d = o.r - o.l; if (this.hitTime(c, d, o.u) === 9) return o;
     c.lastJ = j0; let best = null, bt = -1;
     for (const [dd, u] of [[0, 0], [-d || -1, 0], [d || 1, 0], [0, 1], [d || 1, 1], [-d || -1, 1]]) {
