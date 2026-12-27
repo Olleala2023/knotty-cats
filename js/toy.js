@@ -34,6 +34,7 @@ class Toy {
     if (h) { const c = h.c; if (c.state !== 'alive') this.held = null; else if (this.at) {
       h.far = Math.max(h.far, hyp(this.at.x - h.x0, this.at.y - h.y0)); const dx = this.at.x + h.dx - c.x, dy = this.at.y + h.dy - c.y, d = hyp(dx, dy) || 1, v = Math.min(1500, d * 15);
       if (c.ground && dy < -4) c.ground = null; c.vx = dx / d * v; c.vy = dy / d * v; this.out[c.id] = 0; h.pull = d > 60 ? h.pull + dt : 0; } }
+    for (const r of w.ropes) if (r.len > w.rope) r.len = Math.max(w.rope, r.len - 170 * dt); // после пузыря верёвка длиннее обычной, а под висящим котом сама не укорачивается
     for (const f of w.fish) { f.t += dt; const low = w.solid(Math.floor(f.x / T), Math.floor((f.y + 13) / T)); if (!low) { f.y += 125 * dt; f.x = f.x0 + Math.sin(f.t * 2.4) * 16; } if (f.got) this.fish++; }
     w.fish = w.fish.filter(f => !f.got && f.y < w.H * T && f.t < 14);
     return w.cats.map((c, i) => this.think(c, i, dt));
